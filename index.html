@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>関数だけで学ぶパーセプトロン｜動く図解ラボ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+        }
+        code, pre, .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* PCワイド画面（1100px以上）では1画面（100vh）にピタッと収め上下スクロール不要にする */
+        @media (min-width: 1100px) {
+            html, body {
+                height: 100vh;
+                overflow: hidden;
+            }
+            .app-shell {
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .tab-panel-active {
+                flex: 1 1 0%;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+        }
+
+        /* スリムスクロールバー（小画面フォールバックおよびコードブロック用） */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Pythonコード行のリアルタイムハイライト */
+        .cline {
+            padding: 1.5px 8px;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+            white-space: pre;
+        }
+        .cline-blue {
+            background-color: rgba(56, 189, 248, 0.18);
+            border-left-color: #38bdf8;
+            color: #f8fafc;
+        }
+        .cline-amber {
+            background-color: rgba(251, 191, 36, 0.22);
+            border-left-color: #fbbf24;
+            color: #fef3c7;
+        }
+        .cline-emerald {
+            background-color: rgba(52, 211, 153, 0.20);
+            border-left-color: #34d399;
+            color: #ecfdf5;
+        }
+
+        /* 注目生徒のSVGパルス演出 */
+        @keyframes svgPulse {
+            0% { r: 11; opacity: 0.85; }
+            50% { r: 16; opacity: 0.35; }
+            100% { r: 11; opacity: 0.85; }
+        }
+        .pulse-circle {
+            animation: svgPulse 1.6s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="selection:bg-sky-200 selection:text-sky-900">
+
+    <!-- トースト通知（alert不使用） -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-semibold border border-slate-700">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-msg">コピーしました</span>
+    </div>
+
+    <!-- フルワイド・アプリシェル（max-width: 1920px, 左右パディング最小化） -->
+    <div class="app-shell w-full max-w-[1920px] mx-auto px-2.5 sm:px-4 py-1.5 gap-1.5">
+
+        <!-- ========================================================= -->
+        <!-- 1段目：スリムヘッダー（高さ約44px・改行防止）              -->
+        <!-- ========================================================= -->
+        <header class="bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-sm flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shrink-0">
+            <!-- 左：アイコン＋タイトル（whitespace-nowrap）＋正解ルールバッジ -->
+            <div class="flex items-center gap-2.5 min-w-0 flex-wrap sm:flex-nowrap">
+                <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
+                    P
+                </div>
+                <h1 class="text-sm sm:text-base xl:text-[17px] font-bold text-slate-900 whitespace-nowrap tracking-tight">
+                    関数だけで学ぶパーセプトロン｜動く図解ラボ
+                </h1>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200 whitespace-nowrap">
+                    正解基準: 国語+算数 ≥ 140点で合格(1)
+                </span>
+                <span class="hidden 2xl:inline-block text-[11px] text-slate-500 whitespace-nowrap">
+                    初心者向け6回講座(全95p)完全準拠・クラス定義なし
+                </span>
+            </div>
+
+            <!-- 右：モード切替タブ3つ -->
+            <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200/80 shrink-0 overflow-x-auto max-w-full" aria-label="学習モード切替">
+                <button id="tab-btn-sim" onclick="switchTab('sim')" class="px-2.5 xl:px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all bg-white text-sky-700 shadow-sm border border-slate-200/70">
+                    ① 動く学習シミュレーター <span class="hidden sm:inline font-normal text-[11px] opacity-80">(第1〜5回)</span>
+                </button>
+                <button id="tab-btn-lab" onclick="switchTab('lab')" class="px-2.5 xl:px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all text-slate-600 hover:text-slate-900 hover:bg-white/60">
+                    ② テストと境界線の実験室 <span class="hidden sm:inline font-normal text-[11px] opacity-80">(第6回)</span>
+                </button>
+                <button id="tab-btn-code" onclick="switchTab('code')" class="px-2.5 xl:px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all text-slate-600 hover:text-slate-900 hover:bg-white/60">
+                    ③ 完成コードと確認クイズ <span class="hidden sm:inline font-normal text-[11px] opacity-80">(付録連動)</span>
+                </button>
+            </nav>
+        </header>
+
+        <!-- ========================================================= -->
+        <!-- タブ①：動く学習シミュレーター（第1〜5回・フルワイド3列）    -->
+        <!-- ========================================================= -->
+        <section id="panel-sim" class="tab-panel-active gap-1.5">
+
+            <!-- 2段目：シミュレーター操作ツールバー（横1列統合配置） -->
+            <div class="bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-sm flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 shrink-0">
+                <!-- 左側：再生コントロール＋速度切替＋ステップスライダー -->
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 flex-1 min-w-0">
+                    <button onclick="resetSim()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold whitespace-nowrap transition" title="Step 0（出発点）へ戻す">
+                        ⏮ 最初へ
+                    </button>
+                    <button id="btn-prev" onclick="stepPrev()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold whitespace-nowrap transition disabled:opacity-40">
+                        ◀ 1人戻る
+                    </button>
+                    <button id="btn-next" onclick="stepNext()" class="px-3.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition disabled:opacity-40">
+                        ▶ 1人進める
+                    </button>
+                    <button id="btn-epoch" onclick="stepEpoch()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition disabled:opacity-40">
+                        ⏭ 1周進める
+                    </button>
+                    <button id="btn-play" onclick="togglePlay()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition">
+                        ⏯ 自動再生
+                    </button>
+
+                    <!-- 速度切替（遅め/標準/速め） -->
+                    <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-[11px] font-semibold shrink-0" role="group" aria-label="再生速度">
+                        <button id="spd-slow" onclick="setSpeed('slow')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition">遅め</button>
+                        <button id="spd-norm" onclick="setSpeed('norm')" class="px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm transition">標準</button>
+                        <button id="spd-fast" onclick="setSpeed('fast')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition">速め</button>
+                    </div>
+
+                    <!-- ステップスライダー -->
+                    <div class="flex items-center gap-1.5 flex-1 min-w-[120px] max-w-[240px] ml-1">
+                        <input type="range" id="sim-step-slider" min="0" max="180" value="0" oninput="onStepSliderChange(this.value)" class="w-full h-1.5 accent-sky-600 cursor-pointer">
+                        <span id="sim-step-counter" class="text-[11px] font-mono-code text-slate-600 whitespace-nowrap w-14 text-right">0/180</span>
+                    </div>
+                </div>
+
+                <!-- 右側：教材の名場面へワンクリックジャンプ -->
+                <div class="flex flex-wrap items-center gap-1 shrink-0">
+                    <span class="text-[11px] font-bold text-slate-400 mr-0.5 hidden 2xl:inline">教材場面:</span>
+                    <button onclick="jumpToBookmark('init')" class="px-2 py-1 text-[11px] font-bold rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 whitespace-nowrap transition">出発点 (p.42)</button>
+                    <button onclick="jumpToBookmark('p1')" class="px-2 py-1 text-[11px] font-bold rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap transition">1人目修正 (p.48)</button>
+                    <button onclick="jumpToBookmark('p2')" class="px-2 py-1 text-[11px] font-bold rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap transition">2人目修正 (p.50)</button>
+                    <button onclick="jumpToBookmark('p3')" class="px-2 py-1 text-[11px] font-bold rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap transition">3人目そのまま (p.51)</button>
+                    <button onclick="jumpToBookmark('finish')" class="px-2 py-1 text-[11px] font-bold rounded-md bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap transition">15周完了 (p.67)</button>
+                </div>
+            </div>
+
+            <!-- 3カラム本体（左36% / 中32% / 右32% が1画面に横並び） -->
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2">
+
+                <!-- ================================================= -->
+                <!-- 【左カラム】リアルタイム散布図 ＋ 6KPI ＋ 12人チップ -->
+                <!-- ================================================= -->
+                <div class="lg:col-span-4 xl:col-span-4 bg-white border border-slate-200/90 rounded-xl p-2.5 shadow-sm flex flex-col gap-1.5 min-h-0">
+                    <!-- 6つのコンパクトKPIカード -->
+                    <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-6 gap-1 shrink-0">
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-1.5 py-1">
+                            <div class="text-[9.5px] text-slate-500 font-semibold whitespace-nowrap">エポック/生徒</div>
+                            <div id="kpi-pos" class="text-[11px] xl:text-xs font-bold text-slate-900 font-mono-code whitespace-nowrap">出発点</div>
+                        </div>
+                        <div class="bg-sky-50/70 border border-sky-200/80 rounded-lg px-1.5 py-1">
+                            <div class="text-[9.5px] text-sky-700 font-semibold whitespace-nowrap">国語 w1</div>
+                            <div id="kpi-w1" class="text-[11px] xl:text-xs font-bold text-sky-900 font-mono-code">0.0000</div>
+                        </div>
+                        <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-lg px-1.5 py-1">
+                            <div class="text-[9.5px] text-indigo-700 font-semibold whitespace-nowrap">算数 w2</div>
+                            <div id="kpi-w2" class="text-[11px] xl:text-xs font-bold text-indigo-900 font-mono-code">0.0000</div>
+                        </div>
+                        <div class="bg-purple-50/70 border border-purple-200/80 rounded-lg px-1.5 py-1">
+                            <div class="text-[9.5px] text-purple-700 font-semibold whitespace-nowrap">バイアス b</div>
+                            <div id="kpi-b" class="text-[11px] xl:text-xs font-bold text-purple-900 font-mono-code">-1.0000</div>
+                        </div>
+                        <div class="bg-amber-50/70 border border-amber-200/80 rounded-lg px-1.5 py-1">
+                            <div class="text-[9.5px] text-amber-800 font-semibold whitespace-nowrap">この周の間違い</div>
+                            <div id="kpi-err" class="text-[11px] xl:text-xs font-bold text-amber-900 font-mono-code">0人</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-1.5 py-1">
+                            <div class="text-[9.5px] text-slate-500 font-semibold whitespace-nowrap">MSE</div>
+                            <div id="kpi-mse" class="text-[11px] xl:text-xs font-bold text-slate-800 font-mono-code">—</div>
+                        </div>
+                    </div>
+
+                    <!-- 現在の状態バナー -->
+                    <div id="sim-status-banner" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center justify-between gap-2 bg-amber-50 text-amber-900 border border-amber-200 shrink-0">
+                        <span id="sim-banner-text" class="truncate">初期状態：重み [0, 0], b = -1.0 のため全員 z = -1.00（不合格）と予測中</span>
+                        <span id="sim-banner-sub" class="font-mono-code text-[10px] opacity-80 shrink-0">p.42</span>
+                    </div>
+
+                    <!-- 中央：SVGリアルタイム散布図（1画面の高さに合わせて自動フィット＆アスペクト比維持） -->
+                    <div class="flex-1 min-h-[240px] bg-slate-50/60 border border-slate-200 rounded-lg relative flex items-center justify-center overflow-hidden p-1">
+                        <svg id="sim-svg" viewBox="0 0 420 390" preserveAspectRatio="xMidYMid meet" class="w-full h-full max-h-full select-none"></svg>
+                    </div>
+
+                    <!-- コンパクト凡例 -->
+                    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10.5px] text-slate-600 px-0.5 shrink-0">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span>正解:合格(1)</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 bg-orange-500 inline-block" style="clip-path:polygon(50% 0,0 100%,100% 100%)"></span>正解:不合格(0)</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full border-2 border-amber-400 bg-amber-200/70 inline-block"></span>処理中</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-4 border-t-2 border-dashed border-slate-500 inline-block"></span>140点境目</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-4 border-t-2 border-sky-600 inline-block"></span>AI境界(z=0)</span>
+                        </div>
+                        <label class="inline-flex items-center gap-1 cursor-pointer text-[10px] text-slate-500 hover:text-slate-800" title="p.64：2進数の浮動小数点誤差を丸めず表示">
+                            <input type="checkbox" id="raw-float-toggle" onchange="updateSimulatorUI()" class="rounded text-sky-600 w-3 h-3">
+                            <span>生の小数(p.64)</span>
+                        </label>
+                    </div>
+
+                    <!-- 下部：学習データ12人のクリック可能コンパクトチップ（6列×2段） -->
+                    <div class="shrink-0 space-y-1 pt-0.5 border-t border-slate-100">
+                        <div class="flex items-center justify-between text-[10.5px]">
+                            <span class="font-bold text-slate-700">学習データ12人（クリックでその生徒へ移動・p.92）</span>
+                            <span id="chips-match-summary" class="font-mono-code text-slate-500">現在の一致: 7/12人</span>
+                        </div>
+                        <div id="student-chips-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-1">
+                            <!-- JS生成 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================= -->
+                <!-- 【中央カラム】手で追う計算パネル（第3〜4回完全連動） -->
+                <!-- ================================================= -->
+                <div class="lg:col-span-4 xl:col-span-4 bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm flex flex-col gap-2 min-h-0 overflow-y-auto">
+                    <!-- 生徒見出しヘッダー -->
+                    <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-100 shrink-0">
+                        <div class="min-w-0">
+                            <div class="text-[10.5px] font-bold text-sky-700 uppercase tracking-wider">手で追う計算パネル（第3〜4回連動）</div>
+                            <h2 id="calc-title" class="text-xs xl:text-sm font-bold text-slate-900 mt-0.5 leading-snug">
+                                出発点：まだ誰も見ていない初期状態
+                            </h2>
+                        </div>
+                        <span id="calc-ans-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">
+                            学習開始前
+                        </span>
+                    </div>
+
+                    <!-- Step 1: normalize -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1 shrink-0">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
+                                <span class="w-4 h-4 rounded bg-slate-700 text-white inline-flex items-center justify-center text-[10px]">1</span>
+                                normalize：点数を100で割る <span class="text-slate-400 font-normal">(p.29〜32)</span>
+                            </span>
+                            <code class="text-[10.5px] text-slate-500">score / 100</code>
+                        </div>
+                        <div id="calc-step1" class="bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80 text-xs font-mono-code text-slate-800">
+                            <!-- JS更新 -->
+                        </div>
+                    </div>
+
+                    <!-- Step 2: predict -->
+                    <div class="rounded-xl border border-sky-200 bg-sky-50/40 p-2.5 space-y-1 shrink-0">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-sky-900 flex items-center gap-1.5">
+                                <span class="w-4 h-4 rounded bg-sky-600 text-white inline-flex items-center justify-center text-[10px]">2</span>
+                                predict：今の基準で総合スコア z を計算 <span class="text-sky-700/70 font-normal">(p.34〜35)</span>
+                            </span>
+                            <code class="text-[10.5px] text-sky-700">z ≥ 0 なら 1</code>
+                        </div>
+                        <div id="calc-step2" class="bg-white rounded-lg px-2.5 py-2 border border-sky-200/80 text-xs font-mono-code text-slate-800 space-y-1.5">
+                            <!-- JS更新 -->
+                        </div>
+                    </div>
+
+                    <!-- Step 3: train 答え合わせと重み更新 -->
+                    <div id="calc-step3-card" class="flex-1 min-h-0 rounded-xl border border-amber-200 bg-amber-50/40 p-2.5 flex flex-col justify-between gap-1.5 transition-colors">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span id="calc-step3-title" class="text-[11px] font-bold text-amber-950 flex items-center gap-1.5">
+                                    <span class="w-4 h-4 rounded bg-amber-500 text-white inline-flex items-center justify-center text-[10px]">3</span>
+                                    train：答え合わせと基準の修正 (p.43〜52)
+                                </span>
+                                <code class="text-[10.5px] text-slate-600">error = 正解 - 予測</code>
+                            </div>
+                            <div id="calc-step3-body" class="bg-white rounded-lg p-2.5 border border-slate-200/90 text-xs space-y-2">
+                                <!-- JS更新 -->
+                            </div>
+                        </div>
+
+                        <!-- 下部ワンポイント解説 -->
+                        <div id="calc-step3-note" class="text-[11px] text-slate-600 bg-white/80 rounded-lg px-2.5 py-1.5 border border-slate-200/60 leading-snug">
+                            💡 <strong>ポイント：</strong>同じ <code class="font-mono-code">update</code> でも科目ごとにその人の点数（<code class="font-mono-code">score[0], score[1]</code>）を掛けるため、国語と算数の重みは違う値に育ちます（p.48）。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================================================= -->
+                <!-- 【右カラム】連動Pythonコード ＋ エポック推移チャート -->
+                <!-- ================================================= -->
+                <div class="lg:col-span-4 xl:col-span-4 flex flex-col gap-2 min-h-0">
+
+                    <!-- 上段：見切れず全文収まる連動Pythonコードパネル -->
+                    <div class="bg-slate-900 text-slate-200 rounded-xl p-2.5 shadow-sm border border-slate-800 shrink-0">
+                        <div class="flex items-center justify-between pb-1.5 mb-1 border-b border-slate-800">
+                            <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                                連動Pythonコード（train関数の動き・p.88〜91）
+                            </span>
+                            <span id="code-live-pill" class="text-[10.5px] font-mono-code px-2 py-0.5 rounded bg-slate-800 text-amber-300">
+                                初期化 (p.42)
+                            </span>
+                        </div>
+
+                        <!-- 全15行・スクロール不要のコンパクト設計＋右端に動的変数値コメント -->
+                        <div class="text-[11px] xl:text-[11.5px] font-mono-code leading-[1.38] overflow-x-auto select-text">
+                            <div id="cl-init"  class="cline"><span>weights = [0.0, 0.0]; bias = -1.0</span><span id="cv-init" class="text-[10px] text-sky-300"></span></div>
+                            <div id="cl-ep"    class="cline text-slate-400"><span>for epoch in range(100):</span><span id="cv-ep" class="text-[10px] text-slate-400"></span></div>
+                            <div id="cl-rst"   class="cline text-slate-400"><span>    errors = 0; total_loss = 0.0</span><span id="cv-rst" class="text-[10px] text-slate-400"></span></div>
+                            <div id="cl-fori"  class="cline text-slate-400"><span>    for i in range(12):</span><span id="cv-fori" class="text-[10px] text-slate-400"></span></div>
+                            <div id="cl-sc"    class="cline"><span>        score = train_data[i]; answer = answers[i]</span><span id="cv-sc" class="text-[10px] text-sky-300"></span></div>
+                            <div id="cl-pred"  class="cline"><span>        prediction = predict(score, weights, bias)</span><span id="cv-pred" class="text-[10px] text-sky-300"></span></div>
+                            <div id="cl-err"   class="cline"><span>        error = answer - prediction</span><span id="cv-err" class="text-[10px] text-amber-300"></span></div>
+                            <div id="cl-loss"  class="cline text-slate-300"><span>        total_loss = total_loss + error ** 2</span><span id="cv-loss" class="text-[10px] text-slate-400"></span></div>
+                            <div id="cl-if"    class="cline"><span>        if error != 0:</span><span id="cv-if" class="text-[10px] text-amber-300"></span></div>
+                            <div id="cl-upd"   class="cline"><span>            update = 0.05 * error</span><span id="cv-upd" class="text-[10px] text-amber-300"></span></div>
+                            <div id="cl-w0"    class="cline"><span>            weights[0] += update * score[0]</span><span id="cv-w0" class="text-[10px] text-amber-200"></span></div>
+                            <div id="cl-w1"    class="cline"><span>            weights[1] += update * score[1]</span><span id="cv-w1" class="text-[10px] text-amber-200"></span></div>
+                            <div id="cl-b"     class="cline"><span>            bias += update; errors += 1</span><span id="cv-b" class="text-[10px] text-amber-200"></span></div>
+                            <div id="cl-mse"   class="cline text-slate-300"><span>    mse = total_loss / 12</span><span id="cv-mse" class="text-[10px] text-indigo-300"></span></div>
+                            <div id="cl-brk"   class="cline"><span>    if errors == 0: break  # 完了なら抜ける</span><span id="cv-brk" class="text-[10px] text-emerald-300"></span></div>
+                        </div>
+                    </div>
+
+                    <!-- 下段：1〜15周の間違い人数・MSE推移ミニバーチャート -->
+                    <div class="flex-1 min-h-[155px] bg-white border border-slate-200/90 rounded-xl p-2.5 shadow-sm flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-2 shrink-0">
+                            <div>
+                                <h3 class="text-xs font-bold text-slate-900">1〜15周の間違い人数・MSE推移 <span class="text-slate-400 font-normal">(p.59〜67)</span></h3>
+                                <p class="text-[10.5px] text-slate-500">棒をクリックすると<strong>その周の先頭（1人目）</strong>へジャンプします</p>
+                            </div>
+                            <span class="text-[10.5px] font-mono-code bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                                1周目MSE=0.4167 → 15周目 0.0000
+                            </span>
+                        </div>
+
+                        <!-- 15本のインタラクティブ棒グラフ -->
+                        <div id="epoch-mini-bars" class="flex-1 min-h-[78px] grid gap-1 items-end pt-3 pb-1 border-b border-slate-200" style="grid-template-columns: repeat(15, minmax(0, 1fr));">
+                            <!-- JS生成 -->
+                        </div>
+
+                        <!-- 選択エポックの詳細フッター -->
+                        <div id="epoch-chart-footer" class="pt-1.5 text-[11px] text-slate-700 flex flex-wrap items-center justify-between gap-1 shrink-0">
+                            <span>1周目(5人) → 2周目(4人) → 3〜14周目(各2人) → 15周目(0人・完了！)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- タブ②：テストと境界線の実験室（第6回・フルワイド3列）      -->
+        <!-- ========================================================= -->
+        <section id="panel-lab" class="hidden gap-2">
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+
+                <!-- 【左カラム（4列）】比較SVG散布図（ズーム切替・境界重ね描き・自由クリック） -->
+                <div class="lg:col-span-4 bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm flex flex-col gap-2 min-h-0">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+                        <div>
+                            <span class="text-[10.5px] font-bold text-indigo-700 uppercase">第6回 境界比較プロット (p.75)</span>
+                            <h2 class="text-xs xl:text-sm font-bold text-slate-900">人間の境目(140点) と AIが学んだ境目</h2>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="lab-zoom-btn" onclick="toggleLabZoom()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition">
+                                🔍 [40,99]付近をズーム
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 現在のモデルパラメータ帯 -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] shrink-0">
+                        <span id="lab-model-pill" class="font-mono-code font-bold text-slate-800 truncate">初期b=-1.0 (15周) | w=[0.3900, 0.4000], b=-0.5500</span>
+                        <label class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-indigo-700 cursor-pointer whitespace-nowrap shrink-0">
+                            <input type="checkbox" id="lab-overlay-lines" onchange="renderLab()" class="rounded text-indigo-600 w-3.5 h-3.5">
+                            <span>5本の線を重ねる</span>
+                        </label>
+                    </div>
+
+                    <!-- SVGプロット -->
+                    <div class="flex-1 min-h-[260px] bg-slate-50/50 border border-slate-200 rounded-lg relative flex items-center justify-center overflow-hidden p-1">
+                        <svg id="lab-svg" viewBox="0 0 420 390" preserveAspectRatio="xMidYMid meet" class="w-full h-full max-h-full cursor-crosshair select-none"></svg>
+                    </div>
+
+                    <!-- 凡例＆クリック案内 -->
+                    <div class="text-[10.5px] text-slate-600 space-y-1 shrink-0">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="inline-flex items-center gap-1 font-bold text-rose-700"><span class="w-2.5 h-2.5 bg-rose-600 inline-block rotate-45"></span>◆ [40, 99] (139点)</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 bg-emerald-500 inline-block rounded-sm"></span>他テスト点</span>
+                            <span class="inline-flex items-center gap-1"><span class="text-amber-500 font-bold">★</span>自由テスト点(図クリック可)</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-4 border-t-2 border-dashed border-slate-500 inline-block"></span>140点線</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-4 border-t-2 border-indigo-600 inline-block"></span>AI境界線</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 【中央カラム（4列）】テスト4件テーブル ＆ [40,99]誤判定の途中式 ＆ 自由入力 -->
+                <div class="lg:col-span-4 bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm flex flex-col justify-between gap-2 min-h-0 overflow-y-auto">
+                    <div class="space-y-2">
+                        <div>
+                            <span class="text-[10.5px] font-bold text-indigo-700 uppercase">テストデータ4件の判定結果 (p.71〜74)</span>
+                            <h3 class="text-xs xl:text-sm font-bold text-slate-900">なぜ合計139点の [40, 99] を間違えるのか？（行クリックで式切替）</h3>
+                        </div>
+
+                        <!-- 4件テーブル -->
+                        <div class="border border-slate-200 rounded-lg overflow-hidden">
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead class="bg-slate-50 text-slate-600 text-[11px] border-b border-slate-200">
+                                    <tr>
+                                        <th class="py-1.5 px-2.5">点数 [国,算]</th>
+                                        <th class="py-1.5 px-2">人間の正解</th>
+                                        <th class="py-1.5 px-2">AIの予測</th>
+                                        <th class="py-1.5 px-2">学習に使用？</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lab-test-tbody" class="divide-y divide-slate-100">
+                                    <!-- JS生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 選択行の途中式解説カード（デフォルト [40, 99] p.74） -->
+                        <div id="lab-formula-box" class="rounded-xl border border-rose-200 bg-rose-50/50 p-2.5 text-xs space-y-1.5">
+                            <!-- JS更新 -->
+                        </div>
+                    </div>
+
+                    <!-- 下段：自由入力スライダー（predictのみ実行・重み不変 p.13, p.72） -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 space-y-2 shrink-0">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-900">★ 自由な点数で予測テスト（predict体験）</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">予測では重み不変</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 text-[11px]">
+                            <div>
+                                <div class="flex justify-between font-semibold mb-0.5">
+                                    <span>国語</span><span id="lab-cust-k-lbl" class="font-mono-code text-sky-700 font-bold">85点 (0.85)</span>
+                                </div>
+                                <input type="range" id="lab-cust-k" min="0" max="100" value="85" oninput="onLabCustomSlider()" class="w-full h-1.5 accent-sky-600 cursor-pointer">
+                            </div>
+                            <div>
+                                <div class="flex justify-between font-semibold mb-0.5">
+                                    <span>算数</span><span id="lab-cust-s-lbl" class="font-mono-code text-indigo-700 font-bold">60点 (0.60)</span>
+                                </div>
+                                <input type="range" id="lab-cust-s" min="0" max="100" value="60" oninput="onLabCustomSlider()" class="w-full h-1.5 accent-indigo-600 cursor-pointer">
+                            </div>
+                        </div>
+                        <div id="lab-cust-result" class="bg-slate-900 text-slate-100 rounded-lg px-2.5 py-1.5 text-[11px] font-mono-code flex items-center justify-between">
+                            <!-- JS更新 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 【右カラム（4列）】初期バイアス比較実験(p.77) ＋ 境目3人追加実験(p.79〜80) -->
+                <div class="lg:col-span-4 bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm flex flex-col justify-between gap-2 min-h-0 overflow-y-auto">
+                    <!-- 実験①：初期バイアス変更と比較表（p.76〜77） -->
+                    <div class="space-y-2">
+                        <div>
+                            <span class="text-[10.5px] font-bold text-purple-700 uppercase">実験① 出発点の違い (p.76〜77)</span>
+                            <h3 class="text-xs xl:text-sm font-bold text-slate-900">初期バイアス <code class="font-mono-code text-purple-700">initial_bias</code> を変えた比較表</h3>
+                            <p class="text-[11px] text-slate-500">行をクリックしてモデルの境界線と判定を切り替えられます（12人を分ける線は1本だけではありません）。</p>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-lg overflow-hidden">
+                            <table class="w-full text-[11.5px] text-left border-collapse">
+                                <thead class="bg-slate-50 text-slate-600 text-[10.5px] border-b border-slate-200">
+                                    <tr>
+                                        <th class="py-1.5 px-2">初期 b</th>
+                                        <th class="py-1.5 px-2">重み [国語, 算数]</th>
+                                        <th class="py-1.5 px-2">終了周</th>
+                                        <th class="py-1.5 px-2">[40,99]</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lab-bias-tbody" class="divide-y divide-slate-100 font-mono-code">
+                                    <!-- JS生成 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 実験②：境目の3人（すべて139点・不合格）を追加するトグル実験（p.78〜80） -->
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-2.5 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10.5px] font-bold text-indigo-800">実験② データの「質」と評価の分離 (p.78〜80)</span>
+                                <h4 class="text-xs font-bold text-slate-900 mt-0.5">境目の3人（139点・不合格）を学習データに追加</h4>
+                                <p class="text-[11px] text-slate-600 mt-0.5">
+                                    <code class="font-mono-code bg-white px-1 rounded">[69,70], [70,69], [40,99]</code> を加えて計15人で再学習します。
+                                </p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+                                <input type="checkbox" id="lab-extra-toggle" onchange="onToggleLabExtra()" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                            </label>
+                        </div>
+
+                        <div id="lab-extra-note" class="rounded-lg bg-white border border-indigo-200/80 p-2 text-[11px] text-slate-700 leading-relaxed">
+                            <strong>📌 教材の重要ポイント（p.79〜80）：</strong><br>
+                            スイッチをONにすると境目が絞られて <code class="font-mono-code">[40, 99]</code> も不合格になりますが、追加した時点でそのデータは<strong>「練習済み」であり「未知の問題」ではありません</strong>。最終評価用データは学習とは必ず分けて残します。
+                        </div>
+                    </div>
+
+                    <!-- 1本の直線では分けられない問題（XOR p.81） -->
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 flex items-center gap-2.5 shrink-0">
+                        <svg viewBox="0 0 80 80" class="w-14 h-14 shrink-0 bg-white rounded-lg border border-slate-200 p-1">
+                            <line x1="12" y1="68" x2="72" y2="68" stroke="#94a3b8" stroke-width="1.5"/>
+                            <line x1="12" y1="68" x2="12" y2="8" stroke="#94a3b8" stroke-width="1.5"/>
+                            <polygon points="22,52 17,62 27,62" fill="#f97316"/>
+                            <polygon points="58,16 53,26 63,26" fill="#f97316"/>
+                            <circle cx="22" cy="21" r="4.5" fill="#0284c7"/>
+                            <circle cx="58" cy="57" r="4.5" fill="#0284c7"/>
+                            <line x1="10" y1="34" x2="70" y2="65" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="3 2"/>
+                        </svg>
+                        <div class="text-[11px] text-slate-600 leading-snug">
+                            <strong class="text-slate-900">パーセプトロンの限界（p.81）：</strong><br>
+                            合計140点は直線なので分けられますが、左図の<strong>XOR（違うときだけ1）</strong>のように1本の直線ではどうしても分けられない問題もあります。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- タブ③：完成コードと確認クイズ（付録 p.85〜95・フルワイド） -->
+        <!-- ========================================================= -->
+        <section id="panel-code" class="hidden gap-2">
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+
+                <!-- 【左カラム（5列）】完成コード全文＆パート切替・ワンクリックコピー -->
+                <div class="lg:col-span-5 bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm flex flex-col gap-2 min-h-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <div>
+                            <span class="text-[10.5px] font-bold text-sky-700 uppercase">付録 完成コード (p.85〜94)</span>
+                            <h2 class="text-xs xl:text-sm font-bold text-slate-900">上からつなぐだけで動く Python 完成プログラム</h2>
+                        </div>
+                        <button onclick="copyFullCode()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition whitespace-nowrap">
+                            📋 完成コード全文をコピー
+                        </button>
+                    </div>
+
+                    <!-- パート切替タブ -->
+                    <div class="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 shrink-0" id="code-part-tabs">
+                        <button onclick="selectCodePart('all')" id="cpart-all" class="px-2.5 py-1 rounded text-[11px] font-bold bg-white text-sky-700 shadow-sm">全文 (1〜9/9)</button>
+                        <button onclick="selectCodePart('norm')" id="cpart-norm" class="px-2.5 py-1 rounded text-[11px] font-bold text-slate-600 hover:text-slate-900">① normalize</button>
+                        <button onclick="selectCodePart('pred')" id="cpart-pred" class="px-2.5 py-1 rounded text-[11px] font-bold text-slate-600 hover:text-slate-900">② predict</button>
+                        <button onclick="selectCodePart('train')" id="cpart-train" class="px-2.5 py-1 rounded text-[11px] font-bold text-slate-600 hover:text-slate-900">③ train</button>
+                        <button onclick="selectCodePart('main')" id="cpart-main" class="px-2.5 py-1 rounded text-[11px] font-bold text-slate-600 hover:text-slate-900">④ 実行・テスト</button>
+                    </div>
+
+                    <div id="code-part-desc" class="text-[11px] text-slate-600 bg-sky-50/70 border border-sky-200/80 rounded-lg px-2.5 py-1.5 shrink-0">
+                        クラス定義なし。上から順番に normalize → predict → train を定義し、下で学習とテストを実行します。
+                    </div>
+
+                    <pre id="code-viewer-pre" class="flex-1 min-h-[260px] bg-slate-900 text-slate-100 rounded-xl p-3 text-[11.5px] font-mono-code leading-relaxed overflow-auto select-all"></pre>
+                </div>
+
+                <!-- 【中央カラム（3列）】インデント表示位置の比較実験(p.61〜62) ＆ print vs return(p.22) -->
+                <div class="lg:col-span-3 bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10.5px] font-bold text-emerald-700 uppercase">第5回 字下げ実験 (p.61〜62)</span>
+                        </div>
+                        <h3 class="text-xs xl:text-sm font-bold text-slate-900">字下げ（空白4個）で変わる <code class="font-mono-code text-emerald-700">print</code> の表示位置</h3>
+
+                        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+                            <button id="ind-btn-epoch" onclick="setIndentMode('epoch')" class="py-1 px-2 rounded text-[11px] font-bold bg-white text-slate-900 shadow-sm">毎周1回 (外側)</button>
+                            <button id="ind-btn-person" onclick="setIndentMode('person')" class="py-1 px-2 rounded text-[11px] font-bold text-slate-600">毎人12回 (内側)</button>
+                        </div>
+
+                        <pre id="ind-code-pre" class="bg-slate-900 text-slate-100 rounded-lg p-2.5 text-[11px] font-mono-code leading-relaxed overflow-x-auto"></pre>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] font-mono-code space-y-1">
+                            <div class="font-sans text-[10px] font-bold text-slate-500">1周目の出力結果の違い：</div>
+                            <div id="ind-out-box" class="text-slate-800 space-y-0.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- print と return の違い（p.22） -->
+                    <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-2.5 space-y-1.5 shrink-0">
+                        <span class="text-[10.5px] font-bold text-amber-800">第2回 重要ポイント (p.22 / p.72)</span>
+                        <h4 class="text-xs font-bold text-slate-900"><code class="font-mono-code text-amber-700">print</code> と <code class="font-mono-code text-sky-700">return</code> は役割が別！</h4>
+                        <ul class="text-[11px] text-slate-700 space-y-1 list-disc pl-4 leading-snug">
+                            <li><strong>print：</strong>人間が画面で確認するために表示するだけ。次の計算には使えません。</li>
+                            <li><strong>return：</strong>呼び出し元（<code class="font-mono-code">train</code>）へ結果の <code class="font-mono-code">1</code> や <code class="font-mono-code">0</code> を返し、引き算に使えるようにします。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 【右カラム（4列）】全6回「まず自分で考える」インタラクティブ確認クイズ -->
+                <div class="lg:col-span-4 bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm flex flex-col gap-2 min-h-0">
+                    <div class="flex items-center justify-between shrink-0">
+                        <div>
+                            <span class="text-[10.5px] font-bold text-purple-700 uppercase">全6回 演習チェック (p.12, 25, 38, 53, 68, 82)</span>
+                            <h3 class="text-xs xl:text-sm font-bold text-slate-900">「まず自分で考える」その場で答え合わせ！</h3>
+                        </div>
+                        <span id="quiz-score-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">
+                            正解 0 / 6
+                        </span>
+                    </div>
+
+                    <div id="quiz-list" class="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
+                        <!-- JSで選択肢付き6問を描画 -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JavaScript（厳密な教材データ・計算・SVG描画・UI制御）       -->
+    <!-- ========================================================= -->
+    <script>
+        // =====================================================================
+        // 1. 教材データ定義（順番・数値完全一致 p.5, p.71, p.77, p.79, p.92）
+        // =====================================================================
+        const TRAIN_SCORES = [
+            [90, 80], [70, 75], [60, 60], [50, 40],
+            [80, 80], [30, 50], [100, 100], [20, 30],
+            [70, 70], [65, 65], [95, 20], [40, 95]
+        ];
+        const TRAIN_ANSWERS = TRAIN_SCORES.map(s => (s[0] + s[1] >= 140 ? 1 : 0));
+
+        const TEST_ITEMS = [
+            { score: [85, 60], inTrain: false, diamond: false },
+            { score: [60, 60], inTrain: true,  diamond: false },
+            { score: [70, 70], inTrain: true,  diamond: false },
+            { score: [40, 99], inTrain: false, diamond: true }
+        ];
+
+        const EXTRA_BOUNDARY_SCORES = [
+            [69, 70], [70, 69], [40, 99]
+        ];
+
+        const BIAS_PRESETS = [
+            { bias: -1.0, color: '#4f46e5', note: '教材基本' },
+            { bias:  0.0, color: '#0284c7', note: '' },
+            { bias:  0.5, color: '#10b981', note: '' },
+            { bias:  1.0, color: '#d97706', note: '' },
+            { bias:  2.0, color: '#db2777', note: '' }
+        ];
+
+        // =====================================================================
+        // 2. 教材の3つの関数（normalize / predict / train履歴生成）
+        // =====================================================================
+        function normalize(scores) {
+            const scaled = [];
+            for (const score of scores) {
+                scaled.push([score[0] / 100, score[1] / 100]);
+            }
+            return scaled;
+        }
+
+        function calcZ(scaledScore, weights, bias) {
+            let z = scaledScore[0] * weights[0];
+            z = z + scaledScore[1] * weights[1] + bias;
+            return z;
+        }
+
+        function predict(scaledScore, weights, bias) {
+            return calcZ(scaledScore, weights, bias) >= 0 ? 1 : 0;
+        }
+
+        function buildTrace(rawScores, answers, lr = 0.05, maxEpochs = 100, initialBias = -1.0) {
+            const trainData = normalize(rawScores);
+            let weights = [0.0, 0.0];
+            let bias = initialBias;
+            const steps = [];
+            const epochs = [];
+
+            // Step 0: 出発点
+            steps.push({
+                stepIdx: 0,
+                isInit: true,
+                epoch: 0,
+                personIdx: -1,
+                rawScore: null,
+                scaledScore: null,
+                answer: null,
+                wBefore: [0.0, 0.0],
+                bBefore: initialBias,
+                wAfter: [0.0, 0.0],
+                bAfter: initialBias,
+                z: initialBias,
+                prediction: initialBias >= 0 ? 1 : 0,
+                error: 0,
+                update: 0,
+                updated: false,
+                errorsSoFar: 0,
+                totalLossSoFar: 0,
+                isEpochEnd: false,
+                epochMse: null,
+                finished: false
+            });
+
+            let finishedEpoch = maxEpochs;
+
+            for (let ep = 0; ep < maxEpochs; ep++) {
+                let errors = 0;
+                let total_loss = 0.0;
+                const startStepIdx = steps.length;
+
+                for (let i = 0; i < trainData.length; i++) {
+                    const score = trainData[i];
+                    const answer = answers[i];
+                    const wBefore = [weights[0], weights[1]];
+                    const bBefore = bias;
+
+                    const z = calcZ(score, weights, bias);
+                    const prediction = z >= 0 ? 1 : 0;
+                    const error = answer - prediction;
+                    total_loss = total_loss + (error ** 2);
+
+                    let update = 0;
+                    let updated = false;
+                    if (error !== 0) {
+                        update = lr * error;
+                        weights[0] = weights[0] + update * score[0];
+                        weights[1] = weights[1] + update * score[1];
+                        bias = bias + update;
+                        errors = errors + 1;
+                        updated = true;
+                    }
+
+                    const isEpochEnd = (i === trainData.length - 1);
+                    const mse = total_loss / trainData.length;
+                    const finished = isEpochEnd && (errors === 0);
+
+                    steps.push({
+                        stepIdx: steps.length,
+                        isInit: false,
+                        epoch: ep + 1,
+                        personIdx: i,
+                        rawScore: rawScores[i],
+                        scaledScore: score,
+                        answer,
+                        wBefore,
+                        bBefore,
+                        wAfter: [weights[0], weights[1]],
+                        bAfter: bias,
+                        z,
+                        prediction,
+                        error,
+                        update,
+                        updated,
+                        errorsSoFar: errors,
+                        totalLossSoFar: total_loss,
+                        isEpochEnd,
+                        epochMse: isEpochEnd ? mse : null,
+                        finished
+                    });
+                }
+
+                epochs.push({
+                    epoch: ep + 1,
+                    errors,
+                    mse: total_loss / trainData.length,
+                    weights: [weights[0], weights[1]],
+                    bias,
+                    startStepIdx,
+                    endStepIdx: steps.length - 1
+                });
+
+                if (errors === 0) {
+                    finishedEpoch = ep + 1;
+                    break;
+                }
+            }
+
+            return {
+                steps,
+                epochs,
+                finalWeights: [weights[0], weights[1]],
+                finalBias: bias,
+                finishedEpoch
+            };
+        }
+
+        // =====================================================================
+        // 3. グローバル状態管理
+        // =====================================================================
+        const simTrace = buildTrace(TRAIN_SCORES, TRAIN_ANSWERS, 0.05, 100, -1.0);
+        let curStep = 0;
+        let isPlaying = false;
+        let playTimer = null;
+        let playSpeedMs = 340;
+
+        // SVG境界線の滑らかな補間アニメーション用
+        let animW = [0.0, 0.0];
+        let animB = -1.0;
+        let animRaf = null;
+
+        // タブ②（第6回実験室）状態
+        let labBias = -1.0;
+        let labAddExtra = false;
+        let labZoom = false;
+        let labSelectedTestIdx = 3; // [40, 99]
+        let labCustomScore = [85, 60];
+
+        // タブ③（コード・クイズ）状態
+        let activeCodePart = 'all';
+        let quizSolved = {};
+
+        function fmt(val, digits = 4, plusSign = false) {
+            const rawEl = document.getElementById('raw-float-toggle');
+            if (rawEl && rawEl.checked) {
+                const s = String(val);
+                return (plusSign && val > 0) ? '+' + s : s;
+            }
+            const f = val.toFixed(digits);
+            return (plusSign && val > 0) ? '+' + f : f;
+        }
+
+        // =====================================================================
+        // 4. タブ切替制御
+        // =====================================================================
+        function switchTab(tab) {
+            if (tab !== 'sim' && isPlaying) togglePlay();
+            ['sim', 'lab', 'code'].forEach(t => {
+                const panel = document.getElementById(`panel-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tab) {
+                    panel.classList.remove('hidden');
+                    panel.classList.add('tab-panel-active');
+                    btn.className = "px-2.5 xl:px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all bg-white text-sky-700 shadow-sm border border-slate-200/70";
+                } else {
+                    panel.classList.add('hidden');
+                    panel.classList.remove('tab-panel-active');
+                    btn.className = "px-2.5 xl:px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all text-slate-600 hover:text-slate-900 hover:bg-white/60";
+                }
+            });
+
+            if (tab === 'sim') updateSimulatorUI();
+            if (tab === 'lab') renderLab();
+        }
+
+        // =====================================================================
+        // 5. SVG 2次元散布図エンジン（Sutherland-Hodgman半平面クリップで領域を厳密塗り分け）
+        // =====================================================================
+        function clipSquareByHalfPlane(minS, maxS, evalFn) {
+            let poly = [
+                [minS, minS],
+                [maxS, minS],
+                [maxS, maxS],
+                [minS, maxS]
+            ];
+            const out = [];
+            for (let i = 0; i < poly.length; i++) {
+                const cur = poly[i];
+                const nxt = poly[(i + 1) % poly.length];
+                const v1 = evalFn(cur[0], cur[1]);
+                const v2 = evalFn(nxt[0], nxt[1]);
+                const in1 = v1 >= 0;
+                const in2 = v2 >= 0;
+
+                if (in1) out.push(cur);
+                if (in1 !== in2 && Math.abs(v1 - v2) > 1e-12) {
+                    const t = v1 / (v1 - v2);
+                    out.push([
+                        cur[0] + t * (nxt[0] - cur[0]),
+                        cur[1] + t * (nxt[1] - cur[1])
+                    ]);
+                }
+            }
+            return out;
+        }
+
+        function computeBoundarySegment(w1, w2, b, minS, maxS) {
+            if (Math.abs(w1) < 1e-9 && Math.abs(w2) < 1e-9) return null;
+            const pts = [];
+            const eps = 1e-7;
+            // x = minS, maxS
+            if (Math.abs(w2) > 1e-9) {
+                [minS, maxS].forEach(x => {
+                    const y = 100 * (-b - w1 * (x / 100)) / w2;
+                    if (y >= minS - eps && y <= maxS + eps) pts.push([x, Math.max(minS, Math.min(maxS, y))]);
+                });
+            }
+            // y = minS, maxS
+            if (Math.abs(w1) > 1e-9) {
+                [minS, maxS].forEach(y => {
+                    const x = 100 * (-b - w2 * (y / 100)) / w1;
+                    if (x > minS + eps && x < maxS - eps) pts.push([Math.max(minS, Math.min(maxS, x)), y]);
+                });
+            }
+            if (pts.length < 2) return null;
+            return [pts[0], pts[pts.length - 1]];
+        }
+
+        function renderPerceptronSVG(svgEl, opts) {
+            const W = 420, H = 390;
+            const pad = { l: 42, r: 16, t: 14, b: 36 };
+            const pw = W - pad.l - pad.r;
+            const ph = H - pad.t - pad.b;
+
+            const minS = opts.minScore ?? 0;
+            const maxS = opts.maxScore ?? 100;
+            const span = maxS - minS;
+
+            const toX = (k) => pad.l + ((k - minS) / span) * pw;
+            const toY = (s) => pad.t + ph - ((s - minS) / span) * ph;
+
+            const [w1, w2] = opts.weights;
+            const b = opts.bias;
+
+            // 合格領域（z >= 0）と不合格領域（z <= 0）のポリゴン算出
+            let passPoly = [], failPoly = [];
+            if (Math.abs(w1) < 1e-9 && Math.abs(w2) < 1e-9) {
+                const full = [[minS, minS], [maxS, minS], [maxS, maxS], [minS, maxS]];
+                if (b >= 0) passPoly = full; else failPoly = full;
+            } else {
+                const fPass = (x, y) => w1 * (x / 100) + w2 * (y / 100) + b;
+                const fFail = (x, y) => -(w1 * (x / 100) + w2 * (y / 100) + b);
+                passPoly = clipSquareByHalfPlane(minS, maxS, fPass);
+                failPoly = clipSquareByHalfPlane(minS, maxS, fFail);
+            }
+
+            const polyToAttr = (pts) => pts.map(p => `${toX(p[0]).toFixed(1)},${toY(p[1]).toFixed(1)}`).join(' ');
+
+            const clipId = svgEl.id + '-clip';
+            let parts = [];
+            parts.push(`<defs><clipPath id="${clipId}"><rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" rx="4"/></clipPath></defs>`);
+            parts.push(`<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="#ffffff"/>`);
+
+            // クリップ内要素
+            parts.push(`<g clip-path="url(#${clipId})">`);
+            if (failPoly.length >= 3) {
+                parts.push(`<polygon points="${polyToAttr(failPoly)}" fill="rgba(251, 146, 60, 0.13)"/>`);
+            }
+            if (passPoly.length >= 3) {
+                parts.push(`<polygon points="${polyToAttr(passPoly)}" fill="rgba(14, 165, 233, 0.14)"/>`);
+            }
+
+            // グリッド線
+            const gridStep = span <= 65 ? 10 : 20;
+            for (let v = Math.ceil(minS / gridStep) * gridStep; v <= maxS; v += gridStep) {
+                const gx = toX(v).toFixed(1);
+                const gy = toY(v).toFixed(1);
+                parts.push(`<line x1="${gx}" y1="${pad.t}" x2="${gx}" y2="${pad.t + ph}" stroke="#e2e8f0" stroke-width="1"/>`);
+                parts.push(`<line x1="${pad.l}" y1="${gy}" x2="${pad.l + pw}" y2="${gy}" stroke="#e2e8f0" stroke-width="1"/>`);
+            }
+
+            // エリア文字ラベル
+            parts.push(`<text x="${pad.l + pw - 8}" y="${pad.t + 15}" text-anchor="end" font-size="10.5" font-weight="700" fill="#0369a1" opacity="0.85">合格(1)エリア</text>`);
+            parts.push(`<text x="${pad.l + 8}" y="${pad.t + ph - 8}" text-anchor="start" font-size="10.5" font-weight="700" fill="#c2410c" opacity="0.85">不合格(0)エリア</text>`);
+
+            // 人間の正解境界線（国語 + 算数 = 140）破線
+            parts.push(`<line x1="${toX(40).toFixed(1)}" y1="${toY(100).toFixed(1)}" x2="${toX(100).toFixed(1)}" y2="${toY(40).toFixed(1)}" stroke="#475569" stroke-width="1.8" stroke-dasharray="5,4"/>`);
+
+            // 比較用の複数境界線（タブ②オプション）
+            if (opts.extraLines) {
+                opts.extraLines.forEach(el => {
+                    const seg = computeBoundarySegment(el.weights[0], el.weights[1], el.bias, minS, maxS);
+                    if (seg) {
+                        parts.push(`<line x1="${toX(seg[0][0]).toFixed(1)}" y1="${toY(seg[0][1]).toFixed(1)}" x2="${toX(seg[1][0]).toFixed(1)}" y2="${toY(seg[1][1]).toFixed(1)}" stroke="${el.color}" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.85"/>`);
+                    }
+                });
+            }
+
+            // 現在のAIの境界線（青い実線）
+            const aiSeg = computeBoundarySegment(w1, w2, b, minS, maxS);
+            if (aiSeg) {
+                parts.push(`<line x1="${toX(aiSeg[0][0]).toFixed(1)}" y1="${toY(aiSeg[0][1]).toFixed(1)}" x2="${toX(aiSeg[1][0]).toFixed(1)}" y2="${toY(aiSeg[1][1]).toFixed(1)}" stroke="${opts.lineColor || '#0284c7'}" stroke-width="2.8"/>`);
+            }
+
+            // 現在処理中の生徒の黄色ハイライトリング＆パルス演出
+            if (opts.activeIdx !== undefined && opts.activeIdx >= 0) {
+                const [ax, ay] = TRAIN_SCORES[opts.activeIdx];
+                const cx = toX(ax).toFixed(1);
+                const cy = toY(ay).toFixed(1);
+                parts.push(`<circle cx="${cx}" cy="${cy}" r="13" fill="rgba(250, 204, 21, 0.42)" class="pulse-circle"/>`);
+                parts.push(`<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="#f59e0b" stroke-width="2.5"/>`);
+            }
+
+            // 学習データのプロット（1〜12番 ＋ 追加データ）
+            const tScores = opts.trainScores || TRAIN_SCORES;
+            const tAnswers = opts.trainAnswers || TRAIN_ANSWERS;
+            const dimTrain = opts.dimTrain || false;
+
+            tScores.forEach((sc, idx) => {
+                const [kx, sy] = sc;
+                if (kx < minS - 2 || kx > maxS + 2 || sy < minS - 2 || sy > maxS + 2) return;
+                const px = toX(kx);
+                const py = toY(sy);
+                const ans = tAnswers[idx];
+                const op = (dimTrain && idx < 12) ? '0.45' : '1';
+                const clickAttr = opts.onStudentClick ? `onclick="onSvgStudentClick(${idx})" style="cursor:pointer"` : '';
+
+                parts.push(`<g opacity="${op}" ${clickAttr}>`);
+                if (ans === 1) {
+                    parts.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.8" fill="#0284c7" stroke="#ffffff" stroke-width="1.6"/>`);
+                } else {
+                    const p1 = `${px.toFixed(1)},${(py - 6.8).toFixed(1)}`;
+                    const p2 = `${(px - 6.2).toFixed(1)},${(py + 5).toFixed(1)}`;
+                    const p3 = `${(px + 6.2).toFixed(1)},${(py + 5).toFixed(1)}`;
+                    parts.push(`<polygon points="${p1} ${p2} ${p3}" fill="${idx >= 12 ? '#4f46e5' : '#f97316'}" stroke="#ffffff" stroke-width="1.5"/>`);
+                }
+                if (!dimTrain || idx >= 12) {
+                    // ラベル重なり回避の微調整
+                    const dx = (kx >= 95) ? -14 : 7.5;
+                    const dy = (idx === 1) ? -5 : 3.5; // #2 [70,75] と #9 [70,70] の重なり防止
+                    const lbl = idx >= 12 ? `+${kx},${sy}` : `${idx + 1}`;
+                    parts.push(`<text x="${(px + dx).toFixed(1)}" y="${(py + dy).toFixed(1)}" font-size="9.5" font-weight="700" fill="#1e293b">${lbl}</text>`);
+                }
+                parts.push(`</g>`);
+            });
+
+            // テスト4件プロット（タブ②）
+            if (opts.testItems) {
+                opts.testItems.forEach((it, tidx) => {
+                    const [kx, sy] = it.score;
+                    if (kx < minS - 2 || kx > maxS + 2 || sy < minS - 2 || sy > maxS + 2) return;
+                    const px = toX(kx);
+                    const py = toY(sy);
+                    const isSel = (opts.selectedTestIdx === tidx);
+
+                    if (it.diamond) {
+                        if (isSel) {
+                            parts.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="13" fill="rgba(225, 29, 72, 0.22)"/>`);
+                        }
+                        const dPts = `${px.toFixed(1)},${(py - 8.5).toFixed(1)} ${(px + 8.5).toFixed(1)},${py.toFixed(1)} ${px.toFixed(1)},${(py + 8.5).toFixed(1)} ${(px - 8.5).toFixed(1)},${py.toFixed(1)}`;
+                        parts.push(`<polygon points="${dPts}" fill="#e11d48" stroke="#ffffff" stroke-width="1.8"/>`);
+                        parts.push(`<text x="${(px + 10).toFixed(1)}" y="${(py + 11).toFixed(1)}" font-size="10.5" font-weight="700" fill="#be123c">◆ [40, 99]</text>`);
+                    } else {
+                        if (isSel) {
+                            parts.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10.5" fill="none" stroke="#10b981" stroke-width="2"/>`);
+                        }
+                        parts.push(`<rect x="${(px - 5).toFixed(1)}" y="${(py - 5).toFixed(1)}" width="10" height="10" rx="2" fill="#10b981" stroke="#ffffff" stroke-width="1.5"/>`);
+                        parts.push(`<text x="${(px + 8).toFixed(1)}" y="${(py + 3).toFixed(1)}" font-size="9.5" font-weight="700" fill="#065f46">[${kx},${sy}]</text>`);
+                    }
+                });
+            }
+
+            // 自由テスト点 ★（タブ②）
+            if (opts.customScore) {
+                const [ck, cs] = opts.customScore;
+                const px = toX(ck).toFixed(1);
+                const py = (toY(cs) + 5).toFixed(1);
+                parts.push(`<text x="${px}" y="${py}" text-anchor="middle" font-size="17" font-weight="700" stroke="#ffffff" stroke-width="2.5" paint-order="stroke" fill="#f59e0b">★</text>`);
+            }
+
+            parts.push(`</g>`);
+
+            // 枠線と軸目盛り
+            parts.push(`<rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="none" stroke="#cbd5e1" stroke-width="1.2" rx="4"/>`);
+            for (let v = Math.ceil(minS / gridStep) * gridStep; v <= maxS; v += gridStep) {
+                parts.push(`<text x="${toX(v).toFixed(1)}" y="${pad.t + ph + 13}" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#475569">${v}</text>`);
+                parts.push(`<text x="${pad.l - 6}" y="${(toY(v) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="#475569">${v}</text>`);
+            }
+
+            // 軸タイトル
+            parts.push(`<text x="${pad.l + pw / 2}" y="${H - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">国語の点数 (score[0])</text>`);
+            parts.push(`<text x="12" y="${pad.t + ph / 2}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a" transform="rotate(-90 12 ${pad.t + ph / 2})">算数の点数 (score[1])</text>`);
+
+            svgEl.innerHTML = parts.join('');
+        }
+
+        // =====================================================================
+        // 6. タブ①：動く学習シミュレーター制御と更新
+        // =====================================================================
+        function animateSimBoundary(targetW, targetB) {
+            if (animRaf) cancelAnimationFrame(animRaf);
+            const st = simTrace.steps[curStep];
+            const activeIdx = st.isInit ? -1 : st.personIdx;
+
+            function stepAnim() {
+                const dw0 = targetW[0] - animW[0];
+                const dw1 = targetW[1] - animW[1];
+                const db  = targetB - animB;
+
+                if (Math.abs(dw0) < 0.00008 && Math.abs(dw1) < 0.00008 && Math.abs(db) < 0.00008) {
+                    animW = [targetW[0], targetW[1]];
+                    animB = targetB;
+                    renderPerceptronSVG(document.getElementById('sim-svg'), {
+                        weights: animW,
+                        bias: animB,
+                        activeIdx,
+                        onStudentClick: true
+                    });
+                    animRaf = null;
+                    return;
+                }
+
+                animW[0] += dw0 * 0.30;
+                animW[1] += dw1 * 0.30;
+                animB    += db  * 0.30;
+                renderPerceptronSVG(document.getElementById('sim-svg'), {
+                    weights: animW,
+                    bias: animB,
+                    activeIdx,
+                    onStudentClick: true
+                });
+                animRaf = requestAnimationFrame(stepAnim);
+            }
+            animRaf = requestAnimationFrame(stepAnim);
+        }
+
+        function setStep(idx) {
+            curStep = Math.max(0, Math.min(simTrace.steps.length - 1, idx));
+            const st = simTrace.steps[curStep];
+            animateSimBoundary(st.wAfter, st.bAfter);
+            updateSimulatorUI();
+        }
+
+        function stepNext() {
+            if (curStep < simTrace.steps.length - 1) setStep(curStep + 1);
+            else if (isPlaying) togglePlay();
+        }
+
+        function stepPrev() {
+            if (curStep > 0) setStep(curStep - 1);
+        }
+
+        function stepEpoch() {
+            if (curStep >= simTrace.steps.length - 1) return;
+            const st = simTrace.steps[curStep];
+            const targetEp = st.isInit ? 1 : (st.isEpochEnd ? st.epoch + 1 : st.epoch);
+            const epObj = simTrace.epochs[Math.min(targetEp, simTrace.epochs.length) - 1];
+            if (epObj) setStep(epObj.endStepIdx);
+        }
+
+        function resetSim() {
+            if (isPlaying) togglePlay();
+            setStep(0);
+        }
+
+        function jumpToBookmark(key) {
+            if (isPlaying) togglePlay();
+            if (key === 'init') setStep(0);
+            else if (key === 'p1') setStep(1);
+            else if (key === 'p2') setStep(2);
+            else if (key === 'p3') setStep(3);
+            else if (key === 'finish') setStep(simTrace.steps.length - 1);
+        }
+
+        function jumpToEpochStart(epNum) {
+            if (isPlaying) togglePlay();
+            const epObj = simTrace.epochs[epNum - 1];
+            if (!epObj) return;
+            // 15周目クリック時は既に15周目先頭にいる場合完了時点も見られるように配慮しつつ、基本は先頭へジャンプ
+            setStep(epObj.startStepIdx);
+        }
+
+        function onSvgStudentClick(personIdx) {
+            if (isPlaying) togglePlay();
+            const st = simTrace.steps[curStep];
+            const ep = st.isInit ? 1 : st.epoch;
+            const target = (ep - 1) * 12 + (personIdx + 1);
+            setStep(Math.min(target, simTrace.steps.length - 1));
+        }
+
+        function onStepSliderChange(val) {
+            if (isPlaying) togglePlay();
+            setStep(parseInt(val, 10));
+        }
+
+        function setSpeed(mode) {
+            const map = { slow: 750, norm: 320, fast: 90 };
+            playSpeedMs = map[mode] || 320;
+            ['slow', 'norm', 'fast'].forEach(m => {
+                const btn = document.getElementById(`spd-${m}`);
+                btn.className = (m === mode)
+                    ? "px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm transition"
+                    : "px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition";
+            });
+            if (isPlaying) {
+                clearInterval(playTimer);
+                playTimer = setInterval(stepNext, playSpeedMs);
+            }
+        }
+
+        function togglePlay() {
+            const btn = document.getElementById('btn-play');
+            if (isPlaying) {
+                isPlaying = false;
+                clearInterval(playTimer);
+                playTimer = null;
+                btn.textContent = '⏯ 自動再生';
+                btn.className = "px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition";
+            } else {
+                if (curStep >= simTrace.steps.length - 1) curStep = 0;
+                isPlaying = true;
+                btn.textContent = '⏸ 一時停止';
+                btn.className = "px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold whitespace-nowrap shadow-sm transition";
+                playTimer = setInterval(stepNext, playSpeedMs);
+            }
+        }
+
+        function updateSimulatorUI() {
+            const st = simTrace.steps[curStep];
+            const maxStep = simTrace.steps.length - 1;
+
+            // スライダー＆ボタン
+            document.getElementById('sim-step-slider').max = maxStep;
+            document.getElementById('sim-step-slider').value = curStep;
+            document.getElementById('sim-step-counter').textContent = `${curStep}/${maxStep}`;
+            document.getElementById('btn-prev').disabled = (curStep === 0);
+            document.getElementById('btn-next').disabled = (curStep === maxStep);
+            document.getElementById('btn-epoch').disabled = (curStep === maxStep);
+
+            // 6つのKPI更新
+            document.getElementById('kpi-pos').textContent = st.isInit ? '出発点' : `${st.epoch}周/${st.personIdx + 1}人目`;
+            document.getElementById('kpi-w1').textContent  = st.wAfter[0].toFixed(4);
+            document.getElementById('kpi-w2').textContent  = st.wAfter[1].toFixed(4);
+            document.getElementById('kpi-b').textContent   = st.bAfter.toFixed(4);
+            document.getElementById('kpi-err').textContent = `${st.errorsSoFar}人`;
+
+            let mseTxt = '—';
+            if (!st.isInit) {
+                if (st.isEpochEnd) mseTxt = st.epochMse.toFixed(4);
+                else if (st.epoch > 1) mseTxt = simTrace.epochs[st.epoch - 2].mse.toFixed(4);
+                else mseTxt = `(${st.errorsSoFar}/12)`;
+            }
+            document.getElementById('kpi-mse').textContent = mseTxt;
+
+            // 状態バナー更新
+            const banner = document.getElementById('sim-status-banner');
+            const bText = document.getElementById('sim-banner-text');
+            const bSub = document.getElementById('sim-banner-sub');
+
+            if (st.isInit) {
+                banner.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center justify-between gap-2 bg-amber-50 text-amber-900 border border-amber-200 shrink-0";
+                bText.textContent = "初期状態：重みが [0, 0] のため境界線はまだなく、全員 z = -1.00（不合格）と予測中";
+                bSub.textContent = "p.42";
+            } else if (st.finished) {
+                banner.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center justify-between gap-2 bg-emerald-600 text-white border border-emerald-700 shrink-0";
+                bText.textContent = "★ 15周目で12人全員の間違いが 0 になり学習終了！ w=[0.3900, 0.4000], b=-0.5500";
+                bSub.textContent = "p.67";
+            } else if (st.updated) {
+                banner.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center justify-between gap-2 bg-amber-50 text-amber-950 border border-amber-300 shrink-0";
+                bText.textContent = `⚡ ${st.personIdx + 1}人目 [${st.rawScore[0]},${st.rawScore[1]}] で間違い (error=${st.error > 0 ? '+1' : '-1'}) → 重みとバイアスを修正！`;
+                bSub.textContent = st.epoch === 1 && st.personIdx <= 1 ? `p.${48 + st.personIdx * 2}` : "修正実行";
+            } else {
+                banner.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center justify-between gap-2 bg-emerald-50 text-emerald-900 border border-emerald-200 shrink-0";
+                bText.textContent = `✓ ${st.personIdx + 1}人目 [${st.rawScore[0]},${st.rawScore[1]}] は予測と正解が一致 (error=0) → 基準は変更せず次へ`;
+                bSub.textContent = st.epoch === 1 && st.personIdx === 2 ? "p.51" : "更新なし";
+            }
+
+            // SVGがアニメーション中でなければ即時再描画
+            if (!animRaf) {
+                renderPerceptronSVG(document.getElementById('sim-svg'), {
+                    weights: st.wAfter,
+                    bias: st.bAfter,
+                    activeIdx: st.isInit ? -1 : st.personIdx,
+                    onStudentClick: true
+                });
+            }
+
+            // 12人チップの更新
+            renderStudentChips(st);
+
+            // 中央カラム：手計算パネル更新
+            renderHandCalcColumn(st);
+
+            // 右カラム：Pythonコードハイライト＆エポック推移チャート更新
+            renderCodeAndEpochsColumn(st);
+        }
+
+        function renderStudentChips(st) {
+            const scaled = normalize(TRAIN_SCORES);
+            const curEp = st.isInit ? 1 : st.epoch;
+            let matchCount = 0;
+            let html = '';
+
+            TRAIN_SCORES.forEach((sc, idx) => {
+                const ans = TRAIN_ANSWERS[idx];
+                const pred = predict(scaled[idx], st.wAfter, st.bAfter);
+                const ok = (ans === pred);
+                if (ok) matchCount++;
+                const isAct = (!st.isInit && st.personIdx === idx);
+                const targetIdx = Math.min((curEp - 1) * 12 + (idx + 1), simTrace.steps.length - 1);
+
+                html += `
+                    <button onclick="setStep(${targetIdx})"
+                        class="px-1.5 py-1 rounded-md border text-[10px] font-mono-code flex items-center justify-between transition ${isAct ? 'bg-amber-100 border-amber-500 ring-1 ring-amber-400 font-bold text-slate-900' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'}"
+                        title="#${idx + 1} 国語${sc[0]}点・算数${sc[1]}点 (正解:${ans === 1 ? '合格' : '不合格'})">
+                        <span>#${idx + 1}[${sc[0]},${sc[1]}]</span>
+                        <span class="${ok ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}">${ok ? '✓' : '×'}</span>
+                    </button>
+                `;
+            });
+            document.getElementById('student-chips-grid').innerHTML = html;
+            document.getElementById('chips-match-summary').textContent = `現在の一致: ${matchCount}/12人`;
+        }
+
+        function renderHandCalcColumn(st) {
+            const titleEl = document.getElementById('calc-title');
+            const badgeEl = document.getElementById('calc-ans-badge');
+            const step1El = document.getElementById('calc-step1');
+            const step2El = document.getElementById('calc-step2');
+            const s3Card  = document.getElementById('calc-step3-card');
+            const s3Title = document.getElementById('calc-step3-title');
+            const s3Body  = document.getElementById('calc-step3-body');
+
+            if (st.isInit) {
+                titleEl.textContent = '出発点：weights = [0.0, 0.0], bias = -1.0 (p.42)';
+                badgeEl.textContent = '学習開始前';
+                badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap shrink-0';
+
+                step1El.innerHTML = `12人全員の点数を <span class="text-sky-700 font-bold">÷ 100</span> して 0.00〜1.00 に揃えます。`;
+                step2El.innerHTML = `
+                    <div>z = 国語 × 0.0000 + 算数 × 0.0000 - 1.0000 = <strong class="text-rose-700">-1.0000</strong></div>
+                    <div class="text-[11px] font-sans text-slate-600">z が 0 未満なので、最初は全員を<strong>「0（不合格）」</strong>と予測します。</div>
+                `;
+                s3Card.className = "flex-1 min-h-0 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 flex flex-col justify-between gap-1.5";
+                s3Title.innerHTML = `<span class="w-4 h-4 rounded bg-slate-600 text-white inline-flex items-center justify-center text-[10px]">3</span><span>train：上の「▶ 1人進める」を押して学習開始！</span>`;
+                s3Body.innerHTML = `<p class="text-slate-600 leading-relaxed">1人目 <strong>[90, 80]（合計170点・正解は合格1）</strong> を判定すると間違いが起き、重みが <code class="font-mono-code font-bold text-sky-700">[0.0450, 0.0400]</code>、バイアスが <code class="font-mono-code font-bold text-purple-700">-0.9500</code> に変わる瞬間を追えます。</p>`;
+                return;
+            }
+
+            const [rk, rs] = st.rawScore;
+            const [sk, ss] = st.scaledScore;
+            const ansLbl = st.answer === 1 ? '合格 (1)' : '不合格 (0)';
+
+            titleEl.textContent = `${st.epoch}周目・${st.personIdx + 1}人目：国語 ${rk}点 / 算数 ${rs}点（合計${rk + rs}点）`;
+            badgeEl.textContent = `人間の正解: ${ansLbl}`;
+            badgeEl.className = st.answer === 1
+                ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap shrink-0'
+                : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-200 whitespace-nowrap shrink-0';
+
+            // Step 1: normalize
+            step1El.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span>入力 [${rk}, ${rs}] ÷ 100</span>
+                    <span class="font-bold text-sky-800">→ score = [${sk.toFixed(2)}, ${ss.toFixed(2)}]</span>
+                </div>
+            `;
+
+            // Step 2: predict
+            const w0b = fmt(st.wBefore[0], 4);
+            const w1b = fmt(st.wBefore[1], 4);
+            const bb  = fmt(st.bBefore, 4, true);
+            const zVal = fmt(st.z, 4);
+            const predBadge = st.prediction === 1
+                ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-sans font-bold text-[11px]">予測 = 1 (合格)</span>`
+                : `<span class="px-2 py-0.5 rounded bg-orange-100 text-orange-800 font-sans font-bold text-[11px]">予測 = 0 (不合格)</span>`;
+
+            step2El.innerHTML = `
+                <div class="text-slate-600 break-all">z = ${sk.toFixed(2)}×(${w0b}) + ${ss.toFixed(2)}×(${w1b}) ${bb}</div>
+                <div class="flex items-center justify-between pt-1 border-t border-sky-100">
+                    <span class="font-bold text-slate-900">z = ${zVal} <span class="font-sans font-normal text-[11px] text-slate-500">(${st.z >= 0 ? '0以上' : '0未満'})</span></span>
+                    ${predBadge}
+                </div>
+            `;
+
+            // Step 3: train
+            if (!st.updated) {
+                s3Card.className = "flex-1 min-h-0 rounded-xl border border-emerald-300 bg-emerald-50/60 p-2.5 flex flex-col justify-between gap-1.5";
+                s3Title.innerHTML = `<span class="w-4 h-4 rounded bg-emerald-600 text-white inline-flex items-center justify-center text-[10px]">3</span><span class="text-emerald-950">train：答え合わせ → 正解と一致！ (p.51)</span>`;
+                s3Body.innerHTML = `
+                    <div class="font-mono-code font-bold text-emerald-800">
+                        error = 正解(${st.answer}) - 予測(${st.prediction}) = 0
+                    </div>
+                    <div class="rounded-lg bg-emerald-100/90 border border-emerald-300 p-2.5 text-emerald-950 font-bold">
+                        ✓ 合っているので、重みもバイアスも変更しません！
+                        <div class="font-mono-code font-normal text-[11px] text-emerald-900 mt-1">
+                            w1 = ${fmt(st.wAfter[0], 4)}, w2 = ${fmt(st.wAfter[1], 4)}, b = ${fmt(st.bAfter, 4)}（そのまま維持）
+                        </div>
+                    </div>
+                `;
+            } else {
+                const errStr = st.error > 0 ? '+1' : '-1';
+                const updStr = fmt(st.update, 4, true);
+                s3Card.className = "flex-1 min-h-0 rounded-xl border border-amber-300 bg-amber-50/60 p-2.5 flex flex-col justify-between gap-1.5";
+                s3Title.innerHTML = `<span class="w-4 h-4 rounded bg-amber-500 text-white inline-flex items-center justify-center text-[10px]">3</span><span class="text-amber-950">train：間違えたので基準を修正！ (p.46〜50)</span>`;
+                s3Body.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-1 font-mono-code text-[11.5px]">
+                        <span class="font-bold text-rose-700">error = ${st.answer} - ${st.prediction} = ${errStr}</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-950 font-bold">update = 0.05 × (${errStr}) = ${updStr}</span>
+                    </div>
+                    <div class="border border-slate-200 rounded-lg overflow-hidden">
+                        <table class="w-full text-[11px] font-mono-code text-left border-collapse">
+                            <thead class="bg-slate-50 text-slate-500 font-sans text-[10px] border-b border-slate-200">
+                                <tr>
+                                    <th class="py-1 px-2">対象</th>
+                                    <th class="py-1 px-1.5">更新前</th>
+                                    <th class="py-1 px-1.5">更新の計算式</th>
+                                    <th class="py-1 px-2 text-right">更新後</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr class="bg-sky-50/40">
+                                    <td class="py-1 px-2 font-sans font-bold text-sky-900">国語 w1</td>
+                                    <td class="py-1 px-1.5 text-slate-500">${fmt(st.wBefore[0], 4)}</td>
+                                    <td class="py-1 px-1.5">+ (${updStr}×${sk.toFixed(2)})</td>
+                                    <td class="py-1 px-2 text-right font-bold text-sky-700">${fmt(st.wAfter[0], 4)}</td>
+                                </tr>
+                                <tr class="bg-indigo-50/40">
+                                    <td class="py-1 px-2 font-sans font-bold text-indigo-900">算数 w2</td>
+                                    <td class="py-1 px-1.5 text-slate-500">${fmt(st.wBefore[1], 4)}</td>
+                                    <td class="py-1 px-1.5">+ (${updStr}×${ss.toFixed(2)})</td>
+                                    <td class="py-1 px-2 text-right font-bold text-indigo-700">${fmt(st.wAfter[1], 4)}</td>
+                                </tr>
+                                <tr class="bg-purple-50/40">
+                                    <td class="py-1 px-2 font-sans font-bold text-purple-900">バイアス b</td>
+                                    <td class="py-1 px-1.5 text-slate-500">${fmt(st.bBefore, 4)}</td>
+                                    <td class="py-1 px-1.5">+ (${updStr})</td>
+                                    <td class="py-1 px-2 text-right font-bold text-purple-700">${fmt(st.bAfter, 4)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+        }
+
+        function renderCodeAndEpochsColumn(st) {
+            const lineIds = ['init', 'ep', 'rst', 'fori', 'sc', 'pred', 'err', 'loss', 'if', 'upd', 'w0', 'w1', 'b', 'mse', 'brk'];
+            lineIds.forEach(k => {
+                document.getElementById(`cl-${k}`).classList.remove('cline-blue', 'cline-amber', 'cline-emerald');
+                document.getElementById(`cv-${k}`).textContent = '';
+            });
+
+            const pill = document.getElementById('code-live-pill');
+
+            if (st.isInit) {
+                document.getElementById('cl-init').classList.add('cline-blue');
+                document.getElementById('cv-init').textContent = '# w=[0,0], b=-1.0';
+                pill.textContent = '初期化 (p.42)';
+            } else {
+                document.getElementById('cv-ep').textContent = `# epoch=${st.epoch - 1} (${st.epoch}周目)`;
+                document.getElementById('cv-fori').textContent = `# i=${st.personIdx} (${st.personIdx + 1}人目)`;
+                document.getElementById('cv-sc').textContent = `# [${st.scaledScore[0].toFixed(2)},${st.scaledScore[1].toFixed(2)}], ans=${st.answer}`;
+                document.getElementById('cv-pred').textContent = `# z=${st.z.toFixed(3)} -> ${st.prediction}`;
+                document.getElementById('cv-err').textContent = `# ${st.error > 0 ? '+' + st.error : st.error}`;
+                document.getElementById('cv-loss').textContent = `# 計 ${st.totalLossSoFar.toFixed(0)}`;
+
+                document.getElementById('cl-sc').classList.add('cline-blue');
+                document.getElementById('cl-pred').classList.add('cline-blue');
+                document.getElementById('cl-err').classList.add('cline-blue');
+
+                if (st.updated) {
+                    ['if', 'upd', 'w0', 'w1', 'b'].forEach(k => document.getElementById(`cl-${k}`).classList.add('cline-amber'));
+                    document.getElementById('cv-if').textContent = '# True (修正!)';
+                    document.getElementById('cv-upd').textContent = `# ${st.update > 0 ? '+0.05' : '-0.05'}`;
+                    document.getElementById('cv-w0').textContent = `# -> ${st.wAfter[0].toFixed(4)}`;
+                    document.getElementById('cv-w1').textContent = `# -> ${st.wAfter[1].toFixed(4)}`;
+                    document.getElementById('cv-b').textContent  = `# b=${st.bAfter.toFixed(2)}, err=${st.errorsSoFar}`;
+                    pill.textContent = `error=${st.error > 0 ? '+1' : '-1'} 重み更新`;
+                } else {
+                    document.getElementById('cl-if').classList.add('cline-emerald');
+                    document.getElementById('cv-if').textContent = '# False (スキップ)';
+                    pill.textContent = 'error=0 更新なし';
+                }
+
+                if (st.isEpochEnd) {
+                    document.getElementById('cl-mse').classList.add('cline-blue');
+                    document.getElementById('cv-mse').textContent = `# MSE=${st.epochMse.toFixed(4)}`;
+                }
+                if (st.finished) {
+                    document.getElementById('cl-brk').classList.add('cline-emerald');
+                    document.getElementById('cv-brk').textContent = '# errors==0 学習完了!';
+                    pill.textContent = '15周完了 break!';
+                }
+            }
+
+            // エポック1〜15ミニバーチャート描画
+            const barsEl = document.getElementById('epoch-mini-bars');
+            let bHtml = '';
+            simTrace.epochs.forEach(ep => {
+                const isCur = (!st.isInit && st.epoch === ep.epoch);
+                const isDone = (!st.isInit && (ep.epoch < st.epoch || (ep.epoch === st.epoch && st.isEpochEnd)));
+                const hPct = ep.errors === 0 ? 14 : Math.round((ep.errors / 5) * 100);
+
+                let colorCls = 'bg-slate-200 hover:bg-slate-300';
+                if (ep.errors === 0 && isCur && st.finished) colorCls = 'bg-emerald-500 ring-2 ring-emerald-300';
+                else if (ep.errors === 0) colorCls = 'bg-emerald-400/80 hover:bg-emerald-500';
+                else if (isCur) colorCls = 'bg-sky-500 ring-2 ring-sky-300';
+                else if (isDone) colorCls = 'bg-indigo-400 hover:bg-indigo-500';
+
+                bHtml += `
+                    <button onclick="jumpToEpochStart(${ep.epoch})"
+                        class="h-full flex flex-col items-center justify-end group focus:outline-none"
+                        title="${ep.epoch}周目の先頭へジャンプ（終了時: 間違い${ep.errors}人, MSE=${ep.mse.toFixed(4)}）">
+                        <span class="text-[9.5px] font-mono-code font-bold ${isCur ? 'text-sky-700' : 'text-slate-500'} mb-0.5">${ep.errors}</span>
+                        <div class="w-full rounded-t transition-all ${colorCls}" style="height:${hPct}%"></div>
+                        <span class="text-[9px] font-mono-code ${isCur ? 'font-bold text-slate-900' : 'text-slate-400'} mt-0.5">${ep.epoch}</span>
+                    </button>
+                `;
+            });
+            barsEl.innerHTML = bHtml;
+
+            const footer = document.getElementById('epoch-chart-footer');
+            if (!st.isInit) {
+                const epInfo = simTrace.epochs[st.epoch - 1];
+                footer.innerHTML = `
+                    <span><strong>${st.epoch}周目集計：</strong>間違い <strong>${epInfo.errors}人</strong> / MSE = <strong>${epInfo.mse.toFixed(4)}</strong></span>
+                    <span class="font-mono-code text-[10.5px] text-slate-500">周終了時 w=[${epInfo.weights[0].toFixed(4)}, ${epInfo.weights[1].toFixed(4)}], b=${epInfo.bias.toFixed(2)}</span>
+                `;
+            } else {
+                footer.innerHTML = `<span>1周目(5人) → 2周目(4人) → 3〜14周目(各2人) → 15周目(0人・完了！)</span>`;
+            }
+        }
+
+        // =====================================================================
+        // 7. タブ②：テストと境界線の実験室（第6回）制御
+        // =====================================================================
+        function getLabDataset() {
+            const scores = labAddExtra ? [...TRAIN_SCORES, ...EXTRA_BOUNDARY_SCORES] : TRAIN_SCORES;
+            const answers = scores.map(s => (s[0] + s[1] >= 140 ? 1 : 0));
+            return { scores, answers };
+        }
+
+        function toggleLabZoom() {
+            labZoom = !labZoom;
+            document.getElementById('lab-zoom-btn').textContent = labZoom
+                ? '🔍 全体表示(0〜100点)に戻す'
+                : '🔍 [40,99]付近をズーム';
+            renderLab();
+        }
+
+        function selectLabBias(bVal) {
+            labBias = bVal;
+            renderLab();
+        }
+
+        function selectLabTestItem(idx) {
+            labSelectedTestIdx = idx;
+            renderLab();
+        }
+
+        function onToggleLabExtra() {
+            labAddExtra = document.getElementById('lab-extra-toggle').checked;
+            renderLab();
+        }
+
+        function onLabCustomSlider() {
+            const k = parseInt(document.getElementById('lab-cust-k').value, 10);
+            const s = parseInt(document.getElementById('lab-cust-s').value, 10);
+            labCustomScore = [k, s];
+            renderLab();
+        }
+
+        function renderLab() {
+            const { scores, answers } = getLabDataset();
+            const curTrace = buildTrace(scores, answers, 0.05, 100, labBias);
+            const w = curTrace.finalWeights;
+            const b = curTrace.finalBias;
+
+            const signB = labBias > 0 ? `+${labBias.toFixed(1)}` : labBias.toFixed(1);
+            document.getElementById('lab-model-pill').textContent =
+                `初期b=${signB}${labAddExtra ? '(+境界3人)' : ''} → ${curTrace.finishedEpoch}周 | w=[${w[0].toFixed(4)}, ${w[1].toFixed(4)}], b=${b.toFixed(4)}`;
+
+            // 右カラム：初期バイアス5通り比較表（p.77完全一致）
+            const extraLines = [];
+            const showOverlay = document.getElementById('lab-overlay-lines').checked;
+            let bRows = '';
+
+            BIAS_PRESETS.forEach(p => {
+                const tr = buildTrace(scores, answers, 0.05, 100, p.bias);
+                const p4099 = predict([0.40, 0.99], tr.finalWeights, tr.finalBias);
+                const isSel = (p.bias === labBias);
+
+                if (showOverlay && !isSel) {
+                    extraLines.push({ weights: tr.finalWeights, bias: tr.finalBias, color: p.color });
+                }
+
+                const bLbl = p.bias > 0 ? `+${p.bias.toFixed(1)}` : p.bias.toFixed(1);
+                bRows += `
+                    <tr onclick="selectLabBias(${p.bias})" class="cursor-pointer transition ${isSel ? 'bg-purple-50 font-bold text-purple-950' : 'hover:bg-slate-50 text-slate-700'}">
+                        <td class="py-1.5 px-2">${bLbl} ${isSel ? '◀' : ''}</td>
+                        <td class="py-1.5 px-2">[${tr.finalWeights[0].toFixed(4)}, ${tr.finalWeights[1].toFixed(4)}]</td>
+                        <td class="py-1.5 px-2">${tr.finishedEpoch}周</td>
+                        <td class="py-1.5 px-2 font-sans">
+                            <span class="px-1.5 py-0.5 rounded text-[10.5px] font-bold ${p4099 === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                                ${p4099 === 1 ? '合格(誤)' : '不合格(正)'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById('lab-bias-tbody').innerHTML = bRows;
+
+            // 中央カラム：テスト4件テーブル
+            let tRows = '';
+            TEST_ITEMS.forEach((it, idx) => {
+                const [kx, sy] = it.score;
+                const human = (kx + sy >= 140) ? 1 : 0;
+                const pred = predict([kx / 100, sy / 100], w, b);
+                const ok = (human === pred);
+                const used = it.inTrain || (labAddExtra && kx === 40 && sy === 99);
+                const selCls = (idx === labSelectedTestIdx) ? 'bg-indigo-50/90 font-bold' : 'hover:bg-slate-50';
+
+                tRows += `
+                    <tr onclick="selectLabTestItem(${idx})" class="cursor-pointer transition ${selCls}">
+                        <td class="py-1.5 px-2.5 font-mono-code">${it.diamond ? '<span class="text-rose-600">◆</span> ' : ''}[${kx}, ${sy}] <span class="text-[10px] text-slate-400">(${kx + sy}点)</span></td>
+                        <td class="py-1.5 px-2">${human === 1 ? '合格(1)' : '不合格(0)'}</td>
+                        <td class="py-1.5 px-2">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                                ${pred === 1 ? '合格(1)' : '不合格(0)'} ${ok ? '✓' : '×'}
+                            </span>
+                        </td>
+                        <td class="py-1.5 px-2 text-[11px]">${used ? '<span class="text-amber-700 font-bold">はい(練習済)</span>' : 'いいえ(未知)'}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('lab-test-tbody').innerHTML = tRows;
+
+            // 選択テストデータの途中式（p.74）
+            const sel = TEST_ITEMS[labSelectedTestIdx];
+            const [sk, ss] = sel.score;
+            const scK = sk / 100, scS = ss / 100;
+            const z = calcZ([scK, scS], w, b);
+            const pred = z >= 0 ? 1 : 0;
+            const human = (sk + ss >= 140) ? 1 : 0;
+            const bStr = b >= 0 ? `+ ${b.toFixed(4)}` : `- ${Math.abs(b).toFixed(4)}`;
+
+            const fBox = document.getElementById('lab-formula-box');
+            fBox.className = (pred === human)
+                ? "rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5 text-xs space-y-1.5"
+                : "rounded-xl border border-rose-200 bg-rose-50/60 p-2.5 text-xs space-y-1.5";
+
+            fBox.innerHTML = `
+                <div class="flex items-center justify-between font-bold">
+                    <span>[${sk}, ${ss}]（合計${sk + ss}点）の途中式</span>
+                    <span class="${pred === human ? 'text-emerald-800' : 'text-rose-800'}">${pred === human ? '✓ 人間の正解と一致' : '× 境界のわずかなズレで誤判定！'}</span>
+                </div>
+                <div class="bg-white rounded-lg p-2 border border-slate-200/80 font-mono-code text-[11px] space-y-0.5 text-slate-800">
+                    <div>1. ÷100変換: 国語 ${scK.toFixed(2)}, 算数 ${scS.toFixed(2)}</div>
+                    <div>2. z = ${scK.toFixed(2)}×${w[0].toFixed(4)} + ${scS.toFixed(2)}×${w[1].toFixed(4)} ${bStr}</div>
+                    <div class="font-bold text-slate-950">3. z = ${z >= 0 ? '+' + z.toFixed(4) : z.toFixed(4)} → ${z >= 0 ? '0以上なので 合格(1)' : '0未満なので 不合格(0)'}</div>
+                </div>
+                ${sk === 40 && ss === 99 && pred === 1 ? `<p class="text-[11px] text-rose-900 leading-snug">▲ p.74：人間の基準では139点で不合格ですが、算数重み(0.40)が国語重み(0.39)より少し大きいため z = +0.0020 となり合格側にわずかにみ出します。</p>` : ''}
+            `;
+
+            // 自由入力スライダー結果
+            const [ck, cs] = labCustomScore;
+            document.getElementById('lab-cust-k').value = ck;
+            document.getElementById('lab-cust-s').value = cs;
+            document.getElementById('lab-cust-k-lbl').textContent = `${ck}点 (${(ck / 100).toFixed(2)})`;
+            document.getElementById('lab-cust-s-lbl').textContent = `${cs}点 (${(cs / 100).toFixed(2)})`;
+            const cz = calcZ([ck / 100, cs / 100], w, b);
+            const cPred = cz >= 0 ? 1 : 0;
+            document.getElementById('lab-cust-result').innerHTML = `
+                <span>[${ck},${cs}] 計${ck + cs}点 | z=${cz.toFixed(4)}</span>
+                <span class="px-2 py-0.5 rounded font-sans font-bold ${cPred === 1 ? 'bg-sky-500 text-white' : 'bg-orange-500 text-white'}">AI予測: ${cPred === 1 ? '合格(1)' : '不合格(0)'}</span>
+            `;
+
+            // 左カラムSVG描画
+            renderPerceptronSVG(document.getElementById('lab-svg'), {
+                weights: w,
+                bias: b,
+                minScore: labZoom ? 35 : 0,
+                maxScore: 100,
+                trainScores: scores,
+                trainAnswers: answers,
+                dimTrain: true,
+                testItems: TEST_ITEMS,
+                selectedTestIdx: labSelectedTestIdx,
+                customScore: labCustomScore,
+                extraLines,
+                lineColor: '#4f46e5'
+            });
+        }
+
+        function setupLabSvgClick() {
+            const svg = document.getElementById('lab-svg');
+            svg.addEventListener('click', (e) => {
+                const rect = svg.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                // viewBox 420x390 への逆変換（preserveAspectRatio="xMidYMid meet" 考慮）
+                const scale = Math.min(rect.width / 420, rect.height / 390);
+                const offX = (rect.width - 420 * scale) / 2;
+                const offY = (rect.height - 390 * scale) / 2;
+                const vx = (e.clientX - rect.left - offX) / scale;
+                const vy = (e.clientY - rect.top - offY) / scale;
+
+                const pad = { l: 42, r: 16, t: 14, b: 36 };
+                const pw = 420 - pad.l - pad.r;
+                const ph = 390 - pad.t - pad.b;
+                if (vx < pad.l || vx > pad.l + pw || vy < pad.t || vy > pad.t + ph) return;
+
+                const minS = labZoom ? 35 : 0;
+                const span = 100 - minS;
+                const k = Math.round(minS + ((vx - pad.l) / pw) * span);
+                const s = Math.round(minS + ((pad.t + ph - vy) / ph) * span);
+
+                // テスト点の近くならその行も選択
+                TEST_ITEMS.forEach((it, idx) => {
+                    const ix = pad.l + ((it.score[0] - minS) / span) * pw;
+                    const iy = pad.t + ph - ((it.score[1] - minS) / span) * ph;
+                    if (Math.hypot(vx - ix, vy - iy) < 14) labSelectedTestIdx = idx;
+                });
+
+                labCustomScore = [Math.max(0, Math.min(100, k)), Math.max(0, Math.min(100, s))];
+                renderLab();
+            });
+        }
+
+        // =====================================================================
+        // 8. タブ③：完成コード・インデント比較・全6回クイズ
+        // =====================================================================
+        const CODE_PARTS = {
+            norm: {
+                desc: '完成コード 1/9 (p.86)：複数人分の点数を100で割り、順番を保って返します。returnはforの外に置きます。',
+                code: `def normalize(scores):
+    scaled_scores = []
+    for score in scores:
+        kokugo = score[0] / 100
+        sansuu = score[1] / 100
+        scaled_scores.append([kokugo, sansuu])
+    return scaled_scores`
+            },
+            pred: {
+                desc: '完成コード 2/9 (p.87)：1人の総合スコア z を計算し、0以上なら1、0未満なら0を返します。重みは変更しません。',
+                code: `def predict(score, weights, bias):
+    kokugo = score[0]
+    sansuu = score[1]
+    z = kokugo * weights[0]
+    z = z + sansuu * weights[1] + bias
+    if z >= 0:
+        return 1
+    else:
+        return 0`
+            },
+            train: {
+                desc: '完成コード 3〜6/9 (p.88〜91)：2重ループで12人を繰り返し見て、error != 0 のときだけ重みとバイアスを更新します。',
+                code: `def train(train_data, answers, learning_rate,
+          max_epochs, initial_bias):
+    weights = [0.0, 0.0]
+    bias = initial_bias
+    for epoch in range(max_epochs):
+        errors = 0
+        total_loss = 0.0
+        for i in range(len(train_data)):
+            score = train_data[i]
+            answer = answers[i]
+            prediction = predict(score, weights, bias)
+            error = answer - prediction
+            total_loss = total_loss + error ** 2
+            if error != 0:
+                update = learning_rate * error
+                weights[0] = weights[0] + update * score[0]
+                weights[1] = weights[1] + update * score[1]
+                bias = bias + update
+                errors = errors + 1
+        mse = total_loss / len(train_data)
+        print(f"{epoch + 1}周目：間違い {errors}人")
+        print(f"MSE：{mse:.4f}")
+        if errors == 0:
+            print("学習データで間違いが0になりました。")
+            break
+    return weights, bias`
+            },
+            main: {
+                desc: '完成コード 7〜9/9 (p.92〜94)：12人のデータ準備、trainの呼び出し、そして別の4件のテスト判定を実行します。',
+                code: `train_scores = [
+    [90, 80], [70, 75], [60, 60], [50, 40],
+    [80, 80], [30, 50], [100, 100], [20, 30],
+    [70, 70], [65, 65], [95, 20], [40, 95]
+]
+
+answers = []
+for score in train_scores:
+    if score[0] + score[1] >= 140:
+        answers.append(1)
+    else:
+        answers.append(0)
+
+train_data = normalize(train_scores)
+learning_rate = 0.05
+max_epochs = 100
+initial_bias = -1.0
+
+weights, bias = train(
+    train_data, answers, learning_rate,
+    max_epochs, initial_bias
+)
+
+print(f"国語の重み：{weights[0]:.4f}")
+print(f"算数の重み：{weights[1]:.4f}")
+print(f"バイアス：{bias:.4f}")
+
+test_scores = [[85, 60], [60, 60], [70, 70], [40, 99]]
+test_data = normalize(test_scores)
+
+for i in range(len(test_data)):
+    result = predict(test_data[i], weights, bias)
+    if result == 1:
+        status = "合格"
+    else:
+        status = "不合格"
+    print(test_scores[i], status)`
+            }
+        };
+
+        const QUIZ_DATA = [
+            {
+                round: '第1回 (p.12〜13)',
+                q: '「A：正解と比べ、重みを直す」「B：学習済みの重みで合否だけを出す」学習と予測はどっち？',
+                choices: ['Aが学習、Bが予測', 'Aが予測、Bが学習'],
+                correct: 0,
+                exp: '正解！予測（predict）だけなら重みとバイアスは変わりません。'
+            },
+            {
+                round: '第2回 (p.25〜26)',
+                q: 'score = [70, 75] のとき、score[0]/100 と score[1]/100 の組み合わせは？',
+                choices: ['0.75 と 0.70', '0.70 と 0.75'],
+                correct: 1,
+                exp: '正解！Pythonの添字は 0番目が国語(0.70)、1番目が算数(0.75)です。'
+            },
+            {
+                round: '第3回 (p.38〜39)',
+                q: '重み [0.39, 0.40]、バイアス -0.55 で国語60点・算数60点を判定すると？',
+                choices: ['z = +0.076 で合格(1)', 'z = -0.076 で不合格(0)'],
+                correct: 1,
+                exp: '正解！0.234 + 0.240 - 0.55 = -0.076（0未満）なので不合格(0)です。'
+            },
+            {
+                round: '第4回 (p.53〜54)',
+                q: 'score=[0.6, 0.6], w=[0.1, 0.1], b=0, 正解=0, 学習率=0.05 の更新後の重みとbは？',
+                choices: ['w=[0.07, 0.07], b=-0.05', 'w=[0.13, 0.13], b=+0.05'],
+                correct: 0,
+                exp: '正解！z=0.12で予測1 → error = 0 - 1 = -1 → 0.1 - 0.05×0.6 = 0.07 に下がります。'
+            },
+            {
+                round: '第5回 (p.68〜69)',
+                q: '「12人を見終えてから1周ごとに重みを表示したい」とき print を置く場所は？',
+                choices: ['内側の for の中', '内側の for の外（エポック for の中）'],
+                correct: 1,
+                exp: '正解！内側のforより1段左に戻すことで、12人終わるごとに1回表示されます。'
+            },
+            {
+                round: '第6回 (p.82〜83)',
+                q: '学習データ12人で間違いが0になりました。「未知の点数も必ず正解できる」と言える？',
+                choices: ['はい、完璧に再現できている', 'いいえ、未知データの正解とは別問題'],
+                correct: 1,
+                exp: '正解！[40, 99]で見た通り、練習問題に合うことと未知データへの精度は別で確認が必要です。'
+            }
+        ];
+
+        function getFullPythonText() {
+            return [CODE_PARTS.norm.code, CODE_PARTS.pred.code, CODE_PARTS.train.code, CODE_PARTS.main.code].join('\n\n\n');
+        }
+
+        function selectCodePart(key) {
+            activeCodePart = key;
+            ['all', 'norm', 'pred', 'train', 'main'].forEach(k => {
+                const btn = document.getElementById(`cpart-${k}`);
+                btn.className = (k === key)
+                    ? "px-2.5 py-1 rounded text-[11px] font-bold bg-white text-sky-700 shadow-sm"
+                    : "px-2.5 py-1 rounded text-[11px] font-bold text-slate-600 hover:text-slate-900";
+            });
+
+            const descEl = document.getElementById('code-part-desc');
+            const preEl = document.getElementById('code-viewer-pre');
+            if (key === 'all') {
+                descEl.textContent = '付録 p.85〜94 完成コード全文：このまま .py ファイルに貼り付けてすぐ実行できます。';
+                preEl.textContent = getFullPythonText();
+            } else {
+                descEl.textContent = CODE_PARTS[key].desc;
+                preEl.textContent = CODE_PARTS[key].code;
+            }
+        }
+
+        function setIndentMode(mode) {
+            const btnEp = document.getElementById('ind-btn-epoch');
+            const btnPe = document.getElementById('ind-btn-person');
+            const pre = document.getElementById('ind-code-pre');
+            const out = document.getElementById('ind-out-box');
+
+            if (mode === 'epoch') {
+                btnEp.className = "py-1 px-2 rounded text-[11px] font-bold bg-white text-slate-900 shadow-sm";
+                btnPe.className = "py-1 px-2 rounded text-[11px] font-bold text-slate-600";
+                pre.innerHTML = `for epoch in range(max_epochs):\n    for i in range(len(train_data)):\n        # 1人分の予測・修正\n        pass\n<span class="bg-emerald-500/30 text-emerald-200 font-bold px-1 rounded">    print(epoch + 1, weights, bias)</span>`;
+                out.innerHTML = `<div class="text-emerald-700 font-bold">1 [0.165, 0.1675] -0.85</div><div class="text-[10px] text-slate-500 font-sans">→ 12人を見終えた後に1回だけスッキリ表示！</div>`;
+            } else {
+                btnPe.className = "py-1 px-2 rounded text-[11px] font-bold bg-white text-slate-900 shadow-sm";
+                btnEp.className = "py-1 px-2 rounded text-[11px] font-bold text-slate-600";
+                pre.innerHTML = `for epoch in range(max_epochs):\n    for i in range(len(train_data)):\n        # 1人分の予測・修正\n        ...\n<span class="bg-amber-500/30 text-amber-200 font-bold px-1 rounded">        print(weights, bias)</span>`;
+                out.innerHTML = `<div>[0.045, 0.04] -0.95</div><div>[0.08, 0.0775] -0.90</div><div>[0.08, 0.0775] -0.90 ... <span class="font-sans text-amber-700">(1周で12回表示)</span></div>`;
+            }
+        }
+
+        function renderQuizzes() {
+            const list = document.getElementById('quiz-list');
+            let html = '';
+            QUIZ_DATA.forEach((q, idx) => {
+                html += `
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5">
+                        <div class="text-[10.5px] font-bold text-purple-700">${q.round}</div>
+                        <p class="text-xs font-bold text-slate-900 leading-snug">${q.q}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
+                            ${q.choices.map((ch, cIdx) => `
+                                <button id="qbtn-${idx}-${cIdx}" onclick="answerQuiz(${idx}, ${cIdx})"
+                                    class="text-left px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-purple-50 text-[11px] font-semibold text-slate-800 transition">
+                                    ${ch}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <div id="qexp-${idx}" class="hidden text-[11px] rounded-lg px-2.5 py-1.5 mt-1"></div>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+        }
+
+        function answerQuiz(qIdx, cIdx) {
+            const q = QUIZ_DATA[qIdx];
+            const isOk = (cIdx === q.correct);
+            quizSolved[qIdx] = isOk;
+
+            q.choices.forEach((_, i) => {
+                const btn = document.getElementById(`qbtn-${qIdx}-${i}`);
+                if (i === q.correct) {
+                    btn.className = "text-left px-2.5 py-1.5 rounded-lg border border-emerald-500 bg-emerald-100 text-[11px] font-bold text-emerald-950";
+                } else if (i === cIdx && !isOk) {
+                    btn.className = "text-left px-2.5 py-1.5 rounded-lg border border-rose-400 bg-rose-100 text-[11px] font-semibold text-rose-900";
+                } else {
+                    btn.className = "text-left px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white opacity-60 text-[11px] text-slate-500";
+                }
+            });
+
+            const expEl = document.getElementById(`qexp-${qIdx}`);
+            expEl.classList.remove('hidden');
+            expEl.className = isOk
+                ? "text-[11px] rounded-lg px-2.5 py-1.5 bg-emerald-900 text-emerald-50"
+                : "text-[11px] rounded-lg px-2.5 py-1.5 bg-rose-900 text-rose-50";
+            expEl.textContent = (isOk ? '⭕ ' : '💡 ') + q.exp;
+
+            const correctTotal = Object.values(quizSolved).filter(Boolean).length;
+            document.getElementById('quiz-score-badge').textContent = `正解 ${correctTotal} / 6`;
+        }
+
+        function copyFullCode() {
+            const text = activeCodePart === 'all' ? getFullPythonText() : CODE_PARTS[activeCodePart].code;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(activeCodePart === 'all' ? '完成コード全文をクリップボードにコピーしました！' : '選択中の関数コードをコピーしました！');
+            } catch (e) {
+                showToast('コードを選択して Ctrl+C でコピーしてください');
+            }
+            document.body.removeChild(ta);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-2');
+            el.classList.add('opacity-100', 'translate-y-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100', 'translate-y-0');
+                el.classList.add('opacity-0', 'translate-y-2');
+            }, 2400);
+        }
+
+        // キーボード左右矢印キーでのステップ送りサポート
+        window.addEventListener('keydown', (e) => {
+            if (document.getElementById('panel-sim').classList.contains('hidden')) return;
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            if (e.key === 'ArrowRight') { e.preventDefault(); stepNext(); }
+            if (e.key === 'ArrowLeft')  { e.preventDefault(); stepPrev(); }
+        });
+
+        // 初期化
+        window.onload = function () {
+            setupLabSvgClick();
+            selectCodePart('all');
+            setIndentMode('epoch');
+            renderQuizzes();
+            updateSimulatorUI();
+        };
+    </script>
+</body>
+</html>
